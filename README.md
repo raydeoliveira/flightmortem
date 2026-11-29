@@ -1,6 +1,8 @@
 # FlightMortem
 
-FlightMortem is a drone flight log analyzer for ArduPilot DataFlash, PX4 ULog and Betaflight Blackbox. Inspect a recorded file to see what it contains, or use its battery and IMU readings for resistance and vibration analysis.
+> **Product Hub:** [raymonddeoliveira.com/software#flightmortem](https://www.raymonddeoliveira.com/software#flightmortem) · **Apify Actor:** [apify.com/raydeoliveira/flightmortem-mcp](https://apify.com/raydeoliveira/flightmortem-mcp) · **Glama MCP:** [glama.ai/mcp/servers/raydeoliveira/flightmortem](https://glama.ai/mcp/servers/raydeoliveira/flightmortem) · **Official MCP Registry:** [io.github.raydeoliveira/flightmortem](https://registry.modelcontextprotocol.io/v0.1/servers?search=raydeoliveira/flightmortem) · **Buy Pro ($29):** [Polar Checkout](https://buy.polar.sh/polar_cl_qBGivPZfy8sSjg81OkKqtWmXZqGorfs4jLAQC4QojVO)
+
+FlightMortem is a drone flight log analyzer and Streamable HTTP / stdio MCP server for ArduPilot DataFlash (`.bin`), PX4 ULog (`.ulog`), and Betaflight/INAV Blackbox (`.bbl`). Inspect a recorded file to see what it contains, or use its battery and IMU readings for OLS internal resistance, Welch gyro FFT spectrum, and 8-cause crash forensics.
 
 ## Quick Start
 
