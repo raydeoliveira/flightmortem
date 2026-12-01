@@ -105,5 +105,7 @@ For a client that accepts `mcpServers` JSON, configure the free hosted tools wit
 
 ## License
 
-Commercial Software License (see `LICENSE` — all rights reserved).
+Commercial Software License (see `COMMERCIAL_LICENSE.md` — all rights reserved).
 - Commercial Pro license key (`$29`, up to 3 devices/clients) and hosted pay-per-call access available via Polar.sh (`https://buy.polar.sh/polar_cl_qBGivPZfy8sSjg81OkKqtWmXZqGorfs4jLAQC4QojVO`) and Base Mainnet USDC x402.
+
+Documentation, packaging manifests, Dockerfiles, and skill files in this public distribution repository are licensed under the [MIT License](LICENSE). Compiled release binaries, private source code, and hosted Pro/API services remain proprietary under [COMMERCIAL_LICENSE.md](COMMERCIAL_LICENSE.md).
