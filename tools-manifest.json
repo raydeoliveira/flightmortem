@@ -13,7 +13,7 @@
   "tools": [
     {
       "name": "fm_inspect_log",
-      "description": "Free flight-log parser for ArduPilot .bin, PX4 .ulog, Betaflight/INAV .bbl, or JSON telemetry returning sample counts, duration, sample rate, dropouts, events, and parameters. Example: {\"telemetry\":{\"battery\":[{\"t_s\":0,\"voltage_v\":25.0,\"current_a\":0},{\"t_s\":1,\"voltage_v\":24.5,\"current_a\":20}]}}.",
+      "description": "Free flight-log parser for ArduPilot .bin, PX4 .ulog, Betaflight/INAV .bbl, or JSON telemetry returning sample counts, duration, sample rate, dropouts, events, and parameters. Next: call fm_fft_spectrum (>=16 IMU samples) or fm_tune_diff for bounded PID/notch fixes. Example: {\"telemetry\":{\"battery\":[{\"t_s\":0,\"voltage_v\":25.0,\"current_a\":0},{\"t_s\":1,\"voltage_v\":24.5,\"current_a\":20}]}}.",
       "inputSchema": {
         "type": "object",
         "additionalProperties": false,
@@ -280,7 +280,25 @@
               }
             }
           }
-        }
+        },
+        "examples": [
+          {
+            "telemetry": {
+              "battery": [
+                {
+                  "t_s": 0,
+                  "voltage_v": 25,
+                  "current_a": 0
+                },
+                {
+                  "t_s": 1,
+                  "voltage_v": 24.5,
+                  "current_a": 20
+                }
+              ]
+            }
+          }
+        ]
       },
       "annotations": {
         "title": "Flight Log Inspector",
@@ -565,7 +583,25 @@
             "maximum": 16,
             "description": "Explicit battery cell count override."
           }
-        }
+        },
+        "examples": [
+          {
+            "telemetry": {
+              "battery": [
+                {
+                  "t_s": 0,
+                  "voltage_v": 25,
+                  "current_a": 0
+                },
+                {
+                  "t_s": 1,
+                  "voltage_v": 24.75,
+                  "current_a": 10
+                }
+              ]
+            }
+          }
+        ]
       },
       "annotations": {
         "title": "Battery & Propulsion Health",
@@ -577,7 +613,7 @@
     },
     {
       "name": "fm_fft_spectrum",
-      "description": "Free Cooley-Tukey Welch Hann-windowed gyro/accel PSD analyzer returning parabolic sub-bin peaks, SNR, harmonic combs, and biquad notch/LPF filter targets. Example: {\"telemetry\":{\"sample_rate_hz\":250,\"imu\":[{\"t_s\":0,\"gx\":0.1,\"gy\":0,\"gz\":0},{\"t_s\":0.004,\"gx\":-0.1,\"gy\":0,\"gz\":0}]}}.",
+      "description": "Free Cooley-Tukey Welch Hann-windowed gyro/accel PSD analyzer returning parabolic sub-bin peaks, SNR, harmonic combs, and biquad notch/LPF filter targets (requires >=16 IMU samples). Next: pass the same log to fm_tune_diff to synthesize bounded <=25% notch/LPF diffs. Example: {\"telemetry\":{\"sample_rate_hz\":250,\"imu\":[{\"t_s\":0,\"gx\":0,\"gy\":0,\"gz\":0},{\"t_s\":0.004,\"gx\":0.0891,\"gy\":0,\"gz\":0},{\"t_s\":0.008,\"gx\":0.0808,\"gy\":0,\"gz\":0},{\"t_s\":0.012,\"gx\":-0.0158,\"gy\":0,\"gz\":0},{\"t_s\":0.016,\"gx\":-0.0952,\"gy\":0,\"gz\":0},{\"t_s\":0.02,\"gx\":-0.0706,\"gy\":0,\"gz\":0},{\"t_s\":0.024,\"gx\":0.0312,\"gy\":0,\"gz\":0},{\"t_s\":0.028,\"gx\":0.0988,\"gy\":0,\"gz\":0},{\"t_s\":0.032,\"gx\":0.0585,\"gy\":0,\"gz\":0},{\"t_s\":0.036,\"gx\":-0.0458,\"gy\":0,\"gz\":0},{\"t_s\":0.04,\"gx\":-0.1,\"gy\":0,\"gz\":0},{\"t_s\":0.044,\"gx\":-0.045,\"gy\":0,\"gz\":0},{\"t_s\":0.048,\"gx\":0.0592,\"gy\":0,\"gz\":0},{\"t_s\":0.052,\"gx\":0.0987,\"gy\":0,\"gz\":0},{\"t_s\":0.056,\"gx\":0.0303,\"gy\":0,\"gz\":0},{\"t_s\":0.06,\"gx\":-0.0712,\"gy\":0,\"gz\":0}]}}.",
       "inputSchema": {
         "type": "object",
         "additionalProperties": false,
@@ -864,7 +900,112 @@
             "maximum": 24,
             "description": "Maximum spectral peaks returned per axis."
           }
-        }
+        },
+        "examples": [
+          {
+            "telemetry": {
+              "sample_rate_hz": 250,
+              "imu": [
+                {
+                  "t_s": 0,
+                  "gx": 0,
+                  "gy": 0,
+                  "gz": 0
+                },
+                {
+                  "t_s": 0.004,
+                  "gx": 0.0891,
+                  "gy": 0,
+                  "gz": 0
+                },
+                {
+                  "t_s": 0.008,
+                  "gx": 0.0808,
+                  "gy": 0,
+                  "gz": 0
+                },
+                {
+                  "t_s": 0.012,
+                  "gx": -0.0158,
+                  "gy": 0,
+                  "gz": 0
+                },
+                {
+                  "t_s": 0.016,
+                  "gx": -0.0952,
+                  "gy": 0,
+                  "gz": 0
+                },
+                {
+                  "t_s": 0.02,
+                  "gx": -0.0706,
+                  "gy": 0,
+                  "gz": 0
+                },
+                {
+                  "t_s": 0.024,
+                  "gx": 0.0312,
+                  "gy": 0,
+                  "gz": 0
+                },
+                {
+                  "t_s": 0.028,
+                  "gx": 0.0988,
+                  "gy": 0,
+                  "gz": 0
+                },
+                {
+                  "t_s": 0.032,
+                  "gx": 0.0585,
+                  "gy": 0,
+                  "gz": 0
+                },
+                {
+                  "t_s": 0.036,
+                  "gx": -0.0458,
+                  "gy": 0,
+                  "gz": 0
+                },
+                {
+                  "t_s": 0.04,
+                  "gx": -0.1,
+                  "gy": 0,
+                  "gz": 0
+                },
+                {
+                  "t_s": 0.044,
+                  "gx": -0.045,
+                  "gy": 0,
+                  "gz": 0
+                },
+                {
+                  "t_s": 0.048,
+                  "gx": 0.0592,
+                  "gy": 0,
+                  "gz": 0
+                },
+                {
+                  "t_s": 0.052,
+                  "gx": 0.0987,
+                  "gy": 0,
+                  "gz": 0
+                },
+                {
+                  "t_s": 0.056,
+                  "gx": 0.0303,
+                  "gy": 0,
+                  "gz": 0
+                },
+                {
+                  "t_s": 0.06,
+                  "gx": -0.0712,
+                  "gy": 0,
+                  "gz": 0
+                }
+              ]
+            }
+          }
+        ]
       },
       "annotations": {
         "title": "Welch FFT Spectrum & Notch Finder",
@@ -876,7 +1017,7 @@
     },
     {
       "name": "fm_crash_diagnose",
-      "description": "Free flight crash forensics engine ranking 8 physical failure causes (motor loss, brownout, EKF divergence, vibration clipping, PID oscillation, attitude loss, dropout, failsafe) into a <= 20 KB fingerprint. Supply log_base64 or telemetry with battery/imu/motors/vibe/ekf arrays.",
+      "description": "Free flight crash forensics engine ranking 8 physical failure causes (motor loss, brownout, EKF divergence, vibration clipping, PID oscillation, attitude loss, dropout, failsafe) into a <= 20 KB fingerprint. Supply log_base64 or telemetry with battery/imu/motors/vibe/ekf arrays. Next: run fm_tune_diff to generate corrective PID/filter bounds or fm_compare_flights on the next flight. Example: {\"telemetry\":{\"battery\":[{\"t_s\":0,\"voltage_v\":25.0,\"current_a\":0},{\"t_s\":1,\"voltage_v\":24.75,\"current_a\":10}]}}.",
       "inputSchema": {
         "type": "object",
         "additionalProperties": false,
@@ -1149,7 +1290,25 @@
             "maximum": 16,
             "description": "Explicit battery cell count override."
           }
-        }
+        },
+        "examples": [
+          {
+            "telemetry": {
+              "battery": [
+                {
+                  "t_s": 0,
+                  "voltage_v": 25,
+                  "current_a": 0
+                },
+                {
+                  "t_s": 1,
+                  "voltage_v": 24.75,
+                  "current_a": 10
+                }
+              ]
+            }
+          }
+        ]
       },
       "annotations": {
         "title": "Crash Forensics & Fingerprint",
@@ -1161,7 +1320,7 @@
     },
     {
       "name": "fm_tune_diff",
-      "description": "Metered ($0.015) bounds-clamped, <=25%-step PID and notch/LPF parameter diff synthesizer for ArduPilot, PX4, Betaflight, and INAV with apply and atomic rollback manifests.",
+      "description": "Metered ($0.015) bounds-clamped, <=25%-step PID and notch/LPF parameter diff synthesizer for ArduPilot, PX4, Betaflight, and INAV with apply and atomic rollback manifests. Next: validate the tuned flight with fm_compare_flights. Example: {\"target_firmware\":\"ardupilot\",\"current_params\":{\"ATC_RAT_RLL_P\":0.135,\"INS_GYRO_FILTER\":80},\"telemetry\":{\"sample_rate_hz\":250,\"imu\":[{\"t_s\":0,\"gx\":0,\"gy\":0,\"gz\":0},{\"t_s\":0.004,\"gx\":0.0891,\"gy\":0,\"gz\":0},{\"t_s\":0.008,\"gx\":0.0808,\"gy\":0,\"gz\":0},{\"t_s\":0.012,\"gx\":-0.0158,\"gy\":0,\"gz\":0},{\"t_s\":0.016,\"gx\":-0.0952,\"gy\":0,\"gz\":0},{\"t_s\":0.02,\"gx\":-0.0706,\"gy\":0,\"gz\":0},{\"t_s\":0.024,\"gx\":0.0312,\"gy\":0,\"gz\":0},{\"t_s\":0.028,\"gx\":0.0988,\"gy\":0,\"gz\":0},{\"t_s\":0.032,\"gx\":0.0585,\"gy\":0,\"gz\":0},{\"t_s\":0.036,\"gx\":-0.0458,\"gy\":0,\"gz\":0},{\"t_s\":0.04,\"gx\":-0.1,\"gy\":0,\"gz\":0},{\"t_s\":0.044,\"gx\":-0.045,\"gy\":0,\"gz\":0},{\"t_s\":0.048,\"gx\":0.0592,\"gy\":0,\"gz\":0},{\"t_s\":0.052,\"gx\":0.0987,\"gy\":0,\"gz\":0},{\"t_s\":0.056,\"gx\":0.0303,\"gy\":0,\"gz\":0},{\"t_s\":0.06,\"gx\":-0.0712,\"gy\":0,\"gz\":0}]}}.",
       "inputSchema": {
         "type": "object",
         "additionalProperties": false,
@@ -1448,7 +1607,117 @@
             ],
             "description": "Override target firmware parameter naming table."
           }
-        }
+        },
+        "examples": [
+          {
+            "target_firmware": "ardupilot",
+            "current_params": {
+              "ATC_RAT_RLL_P": 0.135,
+              "INS_GYRO_FILTER": 80
+            },
+            "telemetry": {
+              "sample_rate_hz": 250,
+              "imu": [
+                {
+                  "t_s": 0,
+                  "gx": 0,
+                  "gy": 0,
+                  "gz": 0
+                },
+                {
+                  "t_s": 0.004,
+                  "gx": 0.0891,
+                  "gy": 0,
+                  "gz": 0
+                },
+                {
+                  "t_s": 0.008,
+                  "gx": 0.0808,
+                  "gy": 0,
+                  "gz": 0
+                },
+                {
+                  "t_s": 0.012,
+                  "gx": -0.0158,
+                  "gy": 0,
+                  "gz": 0
+                },
+                {
+                  "t_s": 0.016,
+                  "gx": -0.0952,
+                  "gy": 0,
+                  "gz": 0
+                },
+                {
+                  "t_s": 0.02,
+                  "gx": -0.0706,
+                  "gy": 0,
+                  "gz": 0
+                },
+                {
+                  "t_s": 0.024,
+                  "gx": 0.0312,
+                  "gy": 0,
+                  "gz": 0
+                },
+                {
+                  "t_s": 0.028,
+                  "gx": 0.0988,
+                  "gy": 0,
+                  "gz": 0
+                },
+                {
+                  "t_s": 0.032,
+                  "gx": 0.0585,
+                  "gy": 0,
+                  "gz": 0
+                },
+                {
+                  "t_s": 0.036,
+                  "gx": -0.0458,
+                  "gy": 0,
+                  "gz": 0
+                },
+                {
+                  "t_s": 0.04,
+                  "gx": -0.1,
+                  "gy": 0,
+                  "gz": 0
+                },
+                {
+                  "t_s": 0.044,
+                  "gx": -0.045,
+                  "gy": 0,
+                  "gz": 0
+                },
+                {
+                  "t_s": 0.048,
+                  "gx": 0.0592,
+                  "gy": 0,
+                  "gz": 0
+                },
+                {
+                  "t_s": 0.052,
+                  "gx": 0.0987,
+                  "gy": 0,
+                  "gz": 0
+                },
+                {
+                  "t_s": 0.056,
+                  "gx": 0.0303,
+                  "gy": 0,
+                  "gz": 0
+                },
+                {
+                  "t_s": 0.06,
+                  "gx": -0.0712,
+                  "gy": 0,
+                  "gz": 0
+                }
+              ]
+            }
+          }
+        ]
       },
       "annotations": {
         "title": "Bounded PID & Filter Tune Diff",
@@ -1460,7 +1729,7 @@
     },
     {
       "name": "fm_compare_flights",
-      "description": "Metered ($0.010) before/after A/B flight regression comparator reporting noise dB change, attitude RMS delta, vibration delta, motor imbalance, and battery sag deltas.",
+      "description": "Metered ($0.010) before/after A/B flight regression comparator reporting noise dB change, attitude RMS delta, vibration delta, motor imbalance, and battery sag deltas. Example: {\"baseline\":{\"telemetry\":{\"battery\":[{\"t_s\":0,\"voltage_v\":25,\"current_a\":0},{\"t_s\":1,\"voltage_v\":24.75,\"current_a\":10}]}},\"candidate\":{\"telemetry\":{\"battery\":[{\"t_s\":0,\"voltage_v\":25,\"current_a\":0},{\"t_s\":1,\"voltage_v\":24.75,\"current_a\":10}]}}}.",
       "inputSchema": {
         "type": "object",
         "additionalProperties": false,
@@ -2007,7 +2276,43 @@
             },
             "description": "Candidate flight log input object."
           }
-        }
+        },
+        "examples": [
+          {
+            "baseline": {
+              "telemetry": {
+                "battery": [
+                  {
+                    "t_s": 0,
+                    "voltage_v": 25,
+                    "current_a": 0
+                  },
+                  {
+                    "t_s": 1,
+                    "voltage_v": 24.75,
+                    "current_a": 10
+                  }
+                ]
+              }
+            },
+            "candidate": {
+              "telemetry": {
+                "battery": [
+                  {
+                    "t_s": 0,
+                    "voltage_v": 25,
+                    "current_a": 0
+                  },
+                  {
+                    "t_s": 1,
+                    "voltage_v": 24.75,
+                    "current_a": 10
+                  }
+                ]
+              }
+            }
+          }
+        ]
       },
       "annotations": {
         "title": "Before/After Flight Comparator",
