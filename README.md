@@ -88,7 +88,7 @@ Measured runs of `0.2.0` on `node v25.9.0` (macOS Arm64):
 - End-to-end (`node --test e2e/*.test.ts`): `2` tests in `1` suite (`2` pass, `0` fail, `0` skipped).
 - Mutation check: `49` hand-written mutants of the parsers, analysis rules, billing gate and CLI/MCP edges, each run against both suites; all `49` fail at least one test. The `0.1.2` suites caught `3` of the `28` mutants in the QA review's list.
 - Not repeated for `0.2.0`: the `0.1.x` checks against an independent Python oracle and against sample logs from `PX4/pyulog`, `ArduPilot/pymavlink` and `blackbox-log/blackbox-log`. No log files were downloaded for this release, and its Blackbox decoder is new.
-- `0.2.0` has not been deployed: the hosted Cloudflare Worker and Apify Actor `pvPe9mMC8g9oY376d` still serve an earlier build, and the Official MCP Registry entry (`io.github.raydeoliveira/flightmortem`) describes that one.
+- Deployment, checked on 2026-12-07: the hosted Cloudflare Worker reports `0.2.0` at `/health` and in its MCP `initialize` reply, and the Official MCP Registry entry (`io.github.raydeoliveira/flightmortem`) lists `0.2.0`. The Apify Actor `pvPe9mMC8g9oY376d` was last built on 2026-12-04 (build `0.0.6`).
 
 To uninstall locally, remove the `flightmortem` directory.
 
@@ -175,5 +175,5 @@ For a client that accepts `mcpServers` JSON, configure the free hosted tools wit
 
 ## License
 
-Commercial Software License (see `LICENSE` — all rights reserved).
+Commercial Software License, all rights reserved. The commercial licence is `COMMERCIAL_LICENSE.md` in the public GitHub repository, where `LICENSE` is the MIT licence for the documentation, manifests and skill files.
 - Commercial Pro license key (`$29`, up to 3 devices/clients) and hosted pay-per-call access available via Polar.sh (`https://buy.polar.sh/polar_cl_qBGivPZfy8sSjg81OkKqtWmXZqGorfs4jLAQC4QojVO`) and Base Mainnet USDC x402.
