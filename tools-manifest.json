@@ -30,11 +30,13 @@
               "ulog",
               "bbl"
             ],
+            "default": "auto",
             "description": "Binary format hint (defaults to auto magic-byte detection)."
           },
           "log_index": {
             "type": "integer",
             "minimum": 0,
+            "default": 0,
             "description": "0-based session index for multi-log Betaflight .bbl files."
           },
           "firmware": {
@@ -56,13 +58,31 @@
             "type": "object",
             "additionalProperties": true,
             "description": "Normalized JSON telemetry alternative to log_base64 (at least one stream must be non-empty).",
+            "examples": [
+              {
+                "battery": [
+                  {
+                    "t_s": 0,
+                    "voltage_v": 25,
+                    "current_a": 0
+                  },
+                  {
+                    "t_s": 1,
+                    "voltage_v": 24.75,
+                    "current_a": 10
+                  }
+                ]
+              }
+            ],
             "properties": {
               "sample_rate_hz": {
                 "type": "number",
-                "exclusiveMinimum": 0
+                "exclusiveMinimum": 0,
+                "description": "Optional explicit IMU/control sample rate in Hz (inferred from t_s if omitted)."
               },
               "battery": {
                 "type": "array",
+                "description": "Battery voltage/current readings over time.",
                 "items": {
                   "type": "object",
                   "required": [
@@ -72,25 +92,31 @@
                   "additionalProperties": true,
                   "properties": {
                     "t_s": {
-                      "type": "number"
+                      "type": "number",
+                      "description": "Monotonic sample timestamp in seconds."
                     },
                     "voltage_v": {
-                      "type": "number"
+                      "type": "number",
+                      "description": "Pack terminal voltage in Volts."
                     },
                     "current_a": {
-                      "type": "number"
+                      "type": "number",
+                      "description": "Pack discharge current in Amperes."
                     },
                     "remaining_pct": {
-                      "type": "number"
+                      "type": "number",
+                      "description": "Optional state-of-charge percentage [0..100]."
                     },
                     "cell_count": {
-                      "type": "integer"
+                      "type": "integer",
+                      "description": "Optional series cell count (1..16)."
                     }
                   }
                 }
               },
               "imu": {
                 "type": "array",
+                "description": "Gyro/accel IMU samples (>= 16 needed for FFT).",
                 "items": {
                   "type": "object",
                   "required": [
@@ -102,34 +128,43 @@
                   "additionalProperties": true,
                   "properties": {
                     "t_s": {
-                      "type": "number"
+                      "type": "number",
+                      "description": "Monotonic sample timestamp in seconds."
                     },
                     "gx": {
-                      "type": "number"
+                      "type": "number",
+                      "description": "Roll gyro rate in rad/s."
                     },
                     "gy": {
-                      "type": "number"
+                      "type": "number",
+                      "description": "Pitch gyro rate in rad/s."
                     },
                     "gz": {
-                      "type": "number"
+                      "type": "number",
+                      "description": "Yaw gyro rate in rad/s."
                     },
                     "ax": {
-                      "type": "number"
+                      "type": "number",
+                      "description": "Optional longitudinal acceleration in m/s^2."
                     },
                     "ay": {
-                      "type": "number"
+                      "type": "number",
+                      "description": "Optional lateral acceleration in m/s^2."
                     },
                     "az": {
-                      "type": "number"
+                      "type": "number",
+                      "description": "Optional vertical acceleration in m/s^2."
                     },
                     "clip_count": {
-                      "type": "number"
+                      "type": "number",
+                      "description": "Optional cumulative accelerometer clip count."
                     }
                   }
                 }
               },
               "motors": {
                 "type": "array",
+                "description": "Motor actuator output samples.",
                 "items": {
                   "type": "object",
                   "required": [
@@ -139,23 +174,27 @@
                   "additionalProperties": true,
                   "properties": {
                     "t_s": {
-                      "type": "number"
+                      "type": "number",
+                      "description": "Monotonic sample timestamp in seconds."
                     },
                     "outputs": {
                       "type": "array",
                       "minItems": 1,
                       "items": {
                         "type": "number"
-                      }
+                      },
+                      "description": "Normalized [0..1] or PWM motor channel outputs."
                     },
                     "throttle_norm": {
-                      "type": "number"
+                      "type": "number",
+                      "description": "Optional pilot/controller throttle command [0..1]."
                     }
                   }
                 }
               },
               "attitude": {
                 "type": "array",
+                "description": "Actual vs desired Euler attitude samples in degrees.",
                 "items": {
                   "type": "object",
                   "required": [
@@ -167,31 +206,39 @@
                   "additionalProperties": true,
                   "properties": {
                     "t_s": {
-                      "type": "number"
+                      "type": "number",
+                      "description": "Monotonic sample timestamp in seconds."
                     },
                     "roll_deg": {
-                      "type": "number"
+                      "type": "number",
+                      "description": "Measured roll angle in degrees."
                     },
                     "pitch_deg": {
-                      "type": "number"
+                      "type": "number",
+                      "description": "Measured pitch angle in degrees."
                     },
                     "yaw_deg": {
-                      "type": "number"
+                      "type": "number",
+                      "description": "Measured yaw heading in degrees."
                     },
                     "des_roll_deg": {
-                      "type": "number"
+                      "type": "number",
+                      "description": "Optional target roll setpoint in degrees."
                     },
                     "des_pitch_deg": {
-                      "type": "number"
+                      "type": "number",
+                      "description": "Optional target pitch setpoint in degrees."
                     },
                     "des_yaw_deg": {
-                      "type": "number"
+                      "type": "number",
+                      "description": "Optional target yaw setpoint in degrees."
                     }
                   }
                 }
               },
               "vibe": {
                 "type": "array",
+                "description": "Flight-controller vibration metrics and clip counters.",
                 "items": {
                   "type": "object",
                   "required": [
@@ -203,25 +250,31 @@
                   "additionalProperties": true,
                   "properties": {
                     "t_s": {
-                      "type": "number"
+                      "type": "number",
+                      "description": "Monotonic sample timestamp in seconds."
                     },
                     "vx": {
-                      "type": "number"
+                      "type": "number",
+                      "description": "X-axis RMS vibration in m/s^2."
                     },
                     "vy": {
-                      "type": "number"
+                      "type": "number",
+                      "description": "Y-axis RMS vibration in m/s^2."
                     },
                     "vz": {
-                      "type": "number"
+                      "type": "number",
+                      "description": "Z-axis RMS vibration in m/s^2."
                     },
                     "clip0": {
-                      "type": "number"
+                      "type": "number",
+                      "description": "Optional primary IMU clip counter."
                     }
                   }
                 }
               },
               "ekf": {
                 "type": "array",
+                "description": "EKF innovation variance ratios and status flags.",
                 "items": {
                   "type": "object",
                   "required": [
@@ -234,28 +287,35 @@
                   "additionalProperties": true,
                   "properties": {
                     "t_s": {
-                      "type": "number"
+                      "type": "number",
+                      "description": "Monotonic sample timestamp in seconds."
                     },
                     "vel_var": {
-                      "type": "number"
+                      "type": "number",
+                      "description": "Normalized velocity innovation ratio."
                     },
                     "pos_var": {
-                      "type": "number"
+                      "type": "number",
+                      "description": "Normalized horizontal position innovation ratio."
                     },
                     "hgt_var": {
-                      "type": "number"
+                      "type": "number",
+                      "description": "Normalized altitude innovation ratio."
                     },
                     "mag_var": {
-                      "type": "number"
+                      "type": "number",
+                      "description": "Normalized magnetometer innovation ratio."
                     },
                     "innov_flags": {
-                      "type": "number"
+                      "type": "number",
+                      "description": "Optional bitmask of EKF fault/innovation flags."
                     }
                   }
                 }
               },
               "events": {
                 "type": "array",
+                "description": "Optional timestamped flight-mode, failsafe, or arming events.",
                 "items": {
                   "type": "object",
                   "required": [
@@ -264,16 +324,20 @@
                   "additionalProperties": true,
                   "properties": {
                     "t_s": {
-                      "type": "number"
+                      "type": "number",
+                      "description": "Monotonic sample timestamp in seconds."
                     },
                     "kind": {
-                      "type": "string"
+                      "type": "string",
+                      "description": "Event category such as FAILSAFE, MODE, or ARM."
                     },
                     "code": {
-                      "type": "number"
+                      "type": "number",
+                      "description": "Numeric event or submode code."
                     },
                     "detail": {
-                      "type": "string"
+                      "type": "string",
+                      "description": "Human-readable event message."
                     }
                   }
                 }
@@ -327,11 +391,13 @@
               "ulog",
               "bbl"
             ],
+            "default": "auto",
             "description": "Binary format hint (defaults to auto magic-byte detection)."
           },
           "log_index": {
             "type": "integer",
             "minimum": 0,
+            "default": 0,
             "description": "0-based session index for multi-log Betaflight .bbl files."
           },
           "firmware": {
@@ -353,13 +419,31 @@
             "type": "object",
             "additionalProperties": true,
             "description": "Normalized JSON telemetry alternative to log_base64 (at least one stream must be non-empty).",
+            "examples": [
+              {
+                "battery": [
+                  {
+                    "t_s": 0,
+                    "voltage_v": 25,
+                    "current_a": 0
+                  },
+                  {
+                    "t_s": 1,
+                    "voltage_v": 24.75,
+                    "current_a": 10
+                  }
+                ]
+              }
+            ],
             "properties": {
               "sample_rate_hz": {
                 "type": "number",
-                "exclusiveMinimum": 0
+                "exclusiveMinimum": 0,
+                "description": "Optional explicit IMU/control sample rate in Hz (inferred from t_s if omitted)."
               },
               "battery": {
                 "type": "array",
+                "description": "Battery voltage/current readings over time.",
                 "items": {
                   "type": "object",
                   "required": [
@@ -369,25 +453,31 @@
                   "additionalProperties": true,
                   "properties": {
                     "t_s": {
-                      "type": "number"
+                      "type": "number",
+                      "description": "Monotonic sample timestamp in seconds."
                     },
                     "voltage_v": {
-                      "type": "number"
+                      "type": "number",
+                      "description": "Pack terminal voltage in Volts."
                     },
                     "current_a": {
-                      "type": "number"
+                      "type": "number",
+                      "description": "Pack discharge current in Amperes."
                     },
                     "remaining_pct": {
-                      "type": "number"
+                      "type": "number",
+                      "description": "Optional state-of-charge percentage [0..100]."
                     },
                     "cell_count": {
-                      "type": "integer"
+                      "type": "integer",
+                      "description": "Optional series cell count (1..16)."
                     }
                   }
                 }
               },
               "imu": {
                 "type": "array",
+                "description": "Gyro/accel IMU samples (>= 16 needed for FFT).",
                 "items": {
                   "type": "object",
                   "required": [
@@ -399,34 +489,43 @@
                   "additionalProperties": true,
                   "properties": {
                     "t_s": {
-                      "type": "number"
+                      "type": "number",
+                      "description": "Monotonic sample timestamp in seconds."
                     },
                     "gx": {
-                      "type": "number"
+                      "type": "number",
+                      "description": "Roll gyro rate in rad/s."
                     },
                     "gy": {
-                      "type": "number"
+                      "type": "number",
+                      "description": "Pitch gyro rate in rad/s."
                     },
                     "gz": {
-                      "type": "number"
+                      "type": "number",
+                      "description": "Yaw gyro rate in rad/s."
                     },
                     "ax": {
-                      "type": "number"
+                      "type": "number",
+                      "description": "Optional longitudinal acceleration in m/s^2."
                     },
                     "ay": {
-                      "type": "number"
+                      "type": "number",
+                      "description": "Optional lateral acceleration in m/s^2."
                     },
                     "az": {
-                      "type": "number"
+                      "type": "number",
+                      "description": "Optional vertical acceleration in m/s^2."
                     },
                     "clip_count": {
-                      "type": "number"
+                      "type": "number",
+                      "description": "Optional cumulative accelerometer clip count."
                     }
                   }
                 }
               },
               "motors": {
                 "type": "array",
+                "description": "Motor actuator output samples.",
                 "items": {
                   "type": "object",
                   "required": [
@@ -436,23 +535,27 @@
                   "additionalProperties": true,
                   "properties": {
                     "t_s": {
-                      "type": "number"
+                      "type": "number",
+                      "description": "Monotonic sample timestamp in seconds."
                     },
                     "outputs": {
                       "type": "array",
                       "minItems": 1,
                       "items": {
                         "type": "number"
-                      }
+                      },
+                      "description": "Normalized [0..1] or PWM motor channel outputs."
                     },
                     "throttle_norm": {
-                      "type": "number"
+                      "type": "number",
+                      "description": "Optional pilot/controller throttle command [0..1]."
                     }
                   }
                 }
               },
               "attitude": {
                 "type": "array",
+                "description": "Actual vs desired Euler attitude samples in degrees.",
                 "items": {
                   "type": "object",
                   "required": [
@@ -464,31 +567,39 @@
                   "additionalProperties": true,
                   "properties": {
                     "t_s": {
-                      "type": "number"
+                      "type": "number",
+                      "description": "Monotonic sample timestamp in seconds."
                     },
                     "roll_deg": {
-                      "type": "number"
+                      "type": "number",
+                      "description": "Measured roll angle in degrees."
                     },
                     "pitch_deg": {
-                      "type": "number"
+                      "type": "number",
+                      "description": "Measured pitch angle in degrees."
                     },
                     "yaw_deg": {
-                      "type": "number"
+                      "type": "number",
+                      "description": "Measured yaw heading in degrees."
                     },
                     "des_roll_deg": {
-                      "type": "number"
+                      "type": "number",
+                      "description": "Optional target roll setpoint in degrees."
                     },
                     "des_pitch_deg": {
-                      "type": "number"
+                      "type": "number",
+                      "description": "Optional target pitch setpoint in degrees."
                     },
                     "des_yaw_deg": {
-                      "type": "number"
+                      "type": "number",
+                      "description": "Optional target yaw setpoint in degrees."
                     }
                   }
                 }
               },
               "vibe": {
                 "type": "array",
+                "description": "Flight-controller vibration metrics and clip counters.",
                 "items": {
                   "type": "object",
                   "required": [
@@ -500,25 +611,31 @@
                   "additionalProperties": true,
                   "properties": {
                     "t_s": {
-                      "type": "number"
+                      "type": "number",
+                      "description": "Monotonic sample timestamp in seconds."
                     },
                     "vx": {
-                      "type": "number"
+                      "type": "number",
+                      "description": "X-axis RMS vibration in m/s^2."
                     },
                     "vy": {
-                      "type": "number"
+                      "type": "number",
+                      "description": "Y-axis RMS vibration in m/s^2."
                     },
                     "vz": {
-                      "type": "number"
+                      "type": "number",
+                      "description": "Z-axis RMS vibration in m/s^2."
                     },
                     "clip0": {
-                      "type": "number"
+                      "type": "number",
+                      "description": "Optional primary IMU clip counter."
                     }
                   }
                 }
               },
               "ekf": {
                 "type": "array",
+                "description": "EKF innovation variance ratios and status flags.",
                 "items": {
                   "type": "object",
                   "required": [
@@ -531,28 +648,35 @@
                   "additionalProperties": true,
                   "properties": {
                     "t_s": {
-                      "type": "number"
+                      "type": "number",
+                      "description": "Monotonic sample timestamp in seconds."
                     },
                     "vel_var": {
-                      "type": "number"
+                      "type": "number",
+                      "description": "Normalized velocity innovation ratio."
                     },
                     "pos_var": {
-                      "type": "number"
+                      "type": "number",
+                      "description": "Normalized horizontal position innovation ratio."
                     },
                     "hgt_var": {
-                      "type": "number"
+                      "type": "number",
+                      "description": "Normalized altitude innovation ratio."
                     },
                     "mag_var": {
-                      "type": "number"
+                      "type": "number",
+                      "description": "Normalized magnetometer innovation ratio."
                     },
                     "innov_flags": {
-                      "type": "number"
+                      "type": "number",
+                      "description": "Optional bitmask of EKF fault/innovation flags."
                     }
                   }
                 }
               },
               "events": {
                 "type": "array",
+                "description": "Optional timestamped flight-mode, failsafe, or arming events.",
                 "items": {
                   "type": "object",
                   "required": [
@@ -561,16 +685,20 @@
                   "additionalProperties": true,
                   "properties": {
                     "t_s": {
-                      "type": "number"
+                      "type": "number",
+                      "description": "Monotonic sample timestamp in seconds."
                     },
                     "kind": {
-                      "type": "string"
+                      "type": "string",
+                      "description": "Event category such as FAILSAFE, MODE, or ARM."
                     },
                     "code": {
-                      "type": "number"
+                      "type": "number",
+                      "description": "Numeric event or submode code."
                     },
                     "detail": {
-                      "type": "string"
+                      "type": "string",
+                      "description": "Human-readable event message."
                     }
                   }
                 }
@@ -630,11 +758,13 @@
               "ulog",
               "bbl"
             ],
+            "default": "auto",
             "description": "Binary format hint (defaults to auto magic-byte detection)."
           },
           "log_index": {
             "type": "integer",
             "minimum": 0,
+            "default": 0,
             "description": "0-based session index for multi-log Betaflight .bbl files."
           },
           "firmware": {
@@ -656,13 +786,31 @@
             "type": "object",
             "additionalProperties": true,
             "description": "Normalized JSON telemetry alternative to log_base64 (at least one stream must be non-empty).",
+            "examples": [
+              {
+                "battery": [
+                  {
+                    "t_s": 0,
+                    "voltage_v": 25,
+                    "current_a": 0
+                  },
+                  {
+                    "t_s": 1,
+                    "voltage_v": 24.75,
+                    "current_a": 10
+                  }
+                ]
+              }
+            ],
             "properties": {
               "sample_rate_hz": {
                 "type": "number",
-                "exclusiveMinimum": 0
+                "exclusiveMinimum": 0,
+                "description": "Optional explicit IMU/control sample rate in Hz (inferred from t_s if omitted)."
               },
               "battery": {
                 "type": "array",
+                "description": "Battery voltage/current readings over time.",
                 "items": {
                   "type": "object",
                   "required": [
@@ -672,25 +820,31 @@
                   "additionalProperties": true,
                   "properties": {
                     "t_s": {
-                      "type": "number"
+                      "type": "number",
+                      "description": "Monotonic sample timestamp in seconds."
                     },
                     "voltage_v": {
-                      "type": "number"
+                      "type": "number",
+                      "description": "Pack terminal voltage in Volts."
                     },
                     "current_a": {
-                      "type": "number"
+                      "type": "number",
+                      "description": "Pack discharge current in Amperes."
                     },
                     "remaining_pct": {
-                      "type": "number"
+                      "type": "number",
+                      "description": "Optional state-of-charge percentage [0..100]."
                     },
                     "cell_count": {
-                      "type": "integer"
+                      "type": "integer",
+                      "description": "Optional series cell count (1..16)."
                     }
                   }
                 }
               },
               "imu": {
                 "type": "array",
+                "description": "Gyro/accel IMU samples (>= 16 needed for FFT).",
                 "items": {
                   "type": "object",
                   "required": [
@@ -702,34 +856,43 @@
                   "additionalProperties": true,
                   "properties": {
                     "t_s": {
-                      "type": "number"
+                      "type": "number",
+                      "description": "Monotonic sample timestamp in seconds."
                     },
                     "gx": {
-                      "type": "number"
+                      "type": "number",
+                      "description": "Roll gyro rate in rad/s."
                     },
                     "gy": {
-                      "type": "number"
+                      "type": "number",
+                      "description": "Pitch gyro rate in rad/s."
                     },
                     "gz": {
-                      "type": "number"
+                      "type": "number",
+                      "description": "Yaw gyro rate in rad/s."
                     },
                     "ax": {
-                      "type": "number"
+                      "type": "number",
+                      "description": "Optional longitudinal acceleration in m/s^2."
                     },
                     "ay": {
-                      "type": "number"
+                      "type": "number",
+                      "description": "Optional lateral acceleration in m/s^2."
                     },
                     "az": {
-                      "type": "number"
+                      "type": "number",
+                      "description": "Optional vertical acceleration in m/s^2."
                     },
                     "clip_count": {
-                      "type": "number"
+                      "type": "number",
+                      "description": "Optional cumulative accelerometer clip count."
                     }
                   }
                 }
               },
               "motors": {
                 "type": "array",
+                "description": "Motor actuator output samples.",
                 "items": {
                   "type": "object",
                   "required": [
@@ -739,23 +902,27 @@
                   "additionalProperties": true,
                   "properties": {
                     "t_s": {
-                      "type": "number"
+                      "type": "number",
+                      "description": "Monotonic sample timestamp in seconds."
                     },
                     "outputs": {
                       "type": "array",
                       "minItems": 1,
                       "items": {
                         "type": "number"
-                      }
+                      },
+                      "description": "Normalized [0..1] or PWM motor channel outputs."
                     },
                     "throttle_norm": {
-                      "type": "number"
+                      "type": "number",
+                      "description": "Optional pilot/controller throttle command [0..1]."
                     }
                   }
                 }
               },
               "attitude": {
                 "type": "array",
+                "description": "Actual vs desired Euler attitude samples in degrees.",
                 "items": {
                   "type": "object",
                   "required": [
@@ -767,31 +934,39 @@
                   "additionalProperties": true,
                   "properties": {
                     "t_s": {
-                      "type": "number"
+                      "type": "number",
+                      "description": "Monotonic sample timestamp in seconds."
                     },
                     "roll_deg": {
-                      "type": "number"
+                      "type": "number",
+                      "description": "Measured roll angle in degrees."
                     },
                     "pitch_deg": {
-                      "type": "number"
+                      "type": "number",
+                      "description": "Measured pitch angle in degrees."
                     },
                     "yaw_deg": {
-                      "type": "number"
+                      "type": "number",
+                      "description": "Measured yaw heading in degrees."
                     },
                     "des_roll_deg": {
-                      "type": "number"
+                      "type": "number",
+                      "description": "Optional target roll setpoint in degrees."
                     },
                     "des_pitch_deg": {
-                      "type": "number"
+                      "type": "number",
+                      "description": "Optional target pitch setpoint in degrees."
                     },
                     "des_yaw_deg": {
-                      "type": "number"
+                      "type": "number",
+                      "description": "Optional target yaw setpoint in degrees."
                     }
                   }
                 }
               },
               "vibe": {
                 "type": "array",
+                "description": "Flight-controller vibration metrics and clip counters.",
                 "items": {
                   "type": "object",
                   "required": [
@@ -803,25 +978,31 @@
                   "additionalProperties": true,
                   "properties": {
                     "t_s": {
-                      "type": "number"
+                      "type": "number",
+                      "description": "Monotonic sample timestamp in seconds."
                     },
                     "vx": {
-                      "type": "number"
+                      "type": "number",
+                      "description": "X-axis RMS vibration in m/s^2."
                     },
                     "vy": {
-                      "type": "number"
+                      "type": "number",
+                      "description": "Y-axis RMS vibration in m/s^2."
                     },
                     "vz": {
-                      "type": "number"
+                      "type": "number",
+                      "description": "Z-axis RMS vibration in m/s^2."
                     },
                     "clip0": {
-                      "type": "number"
+                      "type": "number",
+                      "description": "Optional primary IMU clip counter."
                     }
                   }
                 }
               },
               "ekf": {
                 "type": "array",
+                "description": "EKF innovation variance ratios and status flags.",
                 "items": {
                   "type": "object",
                   "required": [
@@ -834,28 +1015,35 @@
                   "additionalProperties": true,
                   "properties": {
                     "t_s": {
-                      "type": "number"
+                      "type": "number",
+                      "description": "Monotonic sample timestamp in seconds."
                     },
                     "vel_var": {
-                      "type": "number"
+                      "type": "number",
+                      "description": "Normalized velocity innovation ratio."
                     },
                     "pos_var": {
-                      "type": "number"
+                      "type": "number",
+                      "description": "Normalized horizontal position innovation ratio."
                     },
                     "hgt_var": {
-                      "type": "number"
+                      "type": "number",
+                      "description": "Normalized altitude innovation ratio."
                     },
                     "mag_var": {
-                      "type": "number"
+                      "type": "number",
+                      "description": "Normalized magnetometer innovation ratio."
                     },
                     "innov_flags": {
-                      "type": "number"
+                      "type": "number",
+                      "description": "Optional bitmask of EKF fault/innovation flags."
                     }
                   }
                 }
               },
               "events": {
                 "type": "array",
+                "description": "Optional timestamped flight-mode, failsafe, or arming events.",
                 "items": {
                   "type": "object",
                   "required": [
@@ -864,16 +1052,20 @@
                   "additionalProperties": true,
                   "properties": {
                     "t_s": {
-                      "type": "number"
+                      "type": "number",
+                      "description": "Monotonic sample timestamp in seconds."
                     },
                     "kind": {
-                      "type": "string"
+                      "type": "string",
+                      "description": "Event category such as FAILSAFE, MODE, or ARM."
                     },
                     "code": {
-                      "type": "number"
+                      "type": "number",
+                      "description": "Numeric event or submode code."
                     },
                     "detail": {
-                      "type": "string"
+                      "type": "string",
+                      "description": "Human-readable event message."
                     }
                   }
                 }
@@ -886,6 +1078,7 @@
               "gyro",
               "accel"
             ],
+            "default": "gyro",
             "description": "Target IMU sensor stream (defaults to gyro)."
           },
           "window_size": {
@@ -898,7 +1091,8 @@
             "type": "integer",
             "minimum": 1,
             "maximum": 24,
-            "description": "Maximum spectral peaks returned per axis."
+            "default": 6,
+            "description": "Maximum spectral peaks returned per axis (default 6)."
           }
         },
         "examples": [
@@ -1034,11 +1228,13 @@
               "ulog",
               "bbl"
             ],
+            "default": "auto",
             "description": "Binary format hint (defaults to auto magic-byte detection)."
           },
           "log_index": {
             "type": "integer",
             "minimum": 0,
+            "default": 0,
             "description": "0-based session index for multi-log Betaflight .bbl files."
           },
           "firmware": {
@@ -1060,13 +1256,31 @@
             "type": "object",
             "additionalProperties": true,
             "description": "Normalized JSON telemetry alternative to log_base64 (at least one stream must be non-empty).",
+            "examples": [
+              {
+                "battery": [
+                  {
+                    "t_s": 0,
+                    "voltage_v": 25,
+                    "current_a": 0
+                  },
+                  {
+                    "t_s": 1,
+                    "voltage_v": 24.75,
+                    "current_a": 10
+                  }
+                ]
+              }
+            ],
             "properties": {
               "sample_rate_hz": {
                 "type": "number",
-                "exclusiveMinimum": 0
+                "exclusiveMinimum": 0,
+                "description": "Optional explicit IMU/control sample rate in Hz (inferred from t_s if omitted)."
               },
               "battery": {
                 "type": "array",
+                "description": "Battery voltage/current readings over time.",
                 "items": {
                   "type": "object",
                   "required": [
@@ -1076,25 +1290,31 @@
                   "additionalProperties": true,
                   "properties": {
                     "t_s": {
-                      "type": "number"
+                      "type": "number",
+                      "description": "Monotonic sample timestamp in seconds."
                     },
                     "voltage_v": {
-                      "type": "number"
+                      "type": "number",
+                      "description": "Pack terminal voltage in Volts."
                     },
                     "current_a": {
-                      "type": "number"
+                      "type": "number",
+                      "description": "Pack discharge current in Amperes."
                     },
                     "remaining_pct": {
-                      "type": "number"
+                      "type": "number",
+                      "description": "Optional state-of-charge percentage [0..100]."
                     },
                     "cell_count": {
-                      "type": "integer"
+                      "type": "integer",
+                      "description": "Optional series cell count (1..16)."
                     }
                   }
                 }
               },
               "imu": {
                 "type": "array",
+                "description": "Gyro/accel IMU samples (>= 16 needed for FFT).",
                 "items": {
                   "type": "object",
                   "required": [
@@ -1106,34 +1326,43 @@
                   "additionalProperties": true,
                   "properties": {
                     "t_s": {
-                      "type": "number"
+                      "type": "number",
+                      "description": "Monotonic sample timestamp in seconds."
                     },
                     "gx": {
-                      "type": "number"
+                      "type": "number",
+                      "description": "Roll gyro rate in rad/s."
                     },
                     "gy": {
-                      "type": "number"
+                      "type": "number",
+                      "description": "Pitch gyro rate in rad/s."
                     },
                     "gz": {
-                      "type": "number"
+                      "type": "number",
+                      "description": "Yaw gyro rate in rad/s."
                     },
                     "ax": {
-                      "type": "number"
+                      "type": "number",
+                      "description": "Optional longitudinal acceleration in m/s^2."
                     },
                     "ay": {
-                      "type": "number"
+                      "type": "number",
+                      "description": "Optional lateral acceleration in m/s^2."
                     },
                     "az": {
-                      "type": "number"
+                      "type": "number",
+                      "description": "Optional vertical acceleration in m/s^2."
                     },
                     "clip_count": {
-                      "type": "number"
+                      "type": "number",
+                      "description": "Optional cumulative accelerometer clip count."
                     }
                   }
                 }
               },
               "motors": {
                 "type": "array",
+                "description": "Motor actuator output samples.",
                 "items": {
                   "type": "object",
                   "required": [
@@ -1143,23 +1372,27 @@
                   "additionalProperties": true,
                   "properties": {
                     "t_s": {
-                      "type": "number"
+                      "type": "number",
+                      "description": "Monotonic sample timestamp in seconds."
                     },
                     "outputs": {
                       "type": "array",
                       "minItems": 1,
                       "items": {
                         "type": "number"
-                      }
+                      },
+                      "description": "Normalized [0..1] or PWM motor channel outputs."
                     },
                     "throttle_norm": {
-                      "type": "number"
+                      "type": "number",
+                      "description": "Optional pilot/controller throttle command [0..1]."
                     }
                   }
                 }
               },
               "attitude": {
                 "type": "array",
+                "description": "Actual vs desired Euler attitude samples in degrees.",
                 "items": {
                   "type": "object",
                   "required": [
@@ -1171,31 +1404,39 @@
                   "additionalProperties": true,
                   "properties": {
                     "t_s": {
-                      "type": "number"
+                      "type": "number",
+                      "description": "Monotonic sample timestamp in seconds."
                     },
                     "roll_deg": {
-                      "type": "number"
+                      "type": "number",
+                      "description": "Measured roll angle in degrees."
                     },
                     "pitch_deg": {
-                      "type": "number"
+                      "type": "number",
+                      "description": "Measured pitch angle in degrees."
                     },
                     "yaw_deg": {
-                      "type": "number"
+                      "type": "number",
+                      "description": "Measured yaw heading in degrees."
                     },
                     "des_roll_deg": {
-                      "type": "number"
+                      "type": "number",
+                      "description": "Optional target roll setpoint in degrees."
                     },
                     "des_pitch_deg": {
-                      "type": "number"
+                      "type": "number",
+                      "description": "Optional target pitch setpoint in degrees."
                     },
                     "des_yaw_deg": {
-                      "type": "number"
+                      "type": "number",
+                      "description": "Optional target yaw setpoint in degrees."
                     }
                   }
                 }
               },
               "vibe": {
                 "type": "array",
+                "description": "Flight-controller vibration metrics and clip counters.",
                 "items": {
                   "type": "object",
                   "required": [
@@ -1207,25 +1448,31 @@
                   "additionalProperties": true,
                   "properties": {
                     "t_s": {
-                      "type": "number"
+                      "type": "number",
+                      "description": "Monotonic sample timestamp in seconds."
                     },
                     "vx": {
-                      "type": "number"
+                      "type": "number",
+                      "description": "X-axis RMS vibration in m/s^2."
                     },
                     "vy": {
-                      "type": "number"
+                      "type": "number",
+                      "description": "Y-axis RMS vibration in m/s^2."
                     },
                     "vz": {
-                      "type": "number"
+                      "type": "number",
+                      "description": "Z-axis RMS vibration in m/s^2."
                     },
                     "clip0": {
-                      "type": "number"
+                      "type": "number",
+                      "description": "Optional primary IMU clip counter."
                     }
                   }
                 }
               },
               "ekf": {
                 "type": "array",
+                "description": "EKF innovation variance ratios and status flags.",
                 "items": {
                   "type": "object",
                   "required": [
@@ -1238,28 +1485,35 @@
                   "additionalProperties": true,
                   "properties": {
                     "t_s": {
-                      "type": "number"
+                      "type": "number",
+                      "description": "Monotonic sample timestamp in seconds."
                     },
                     "vel_var": {
-                      "type": "number"
+                      "type": "number",
+                      "description": "Normalized velocity innovation ratio."
                     },
                     "pos_var": {
-                      "type": "number"
+                      "type": "number",
+                      "description": "Normalized horizontal position innovation ratio."
                     },
                     "hgt_var": {
-                      "type": "number"
+                      "type": "number",
+                      "description": "Normalized altitude innovation ratio."
                     },
                     "mag_var": {
-                      "type": "number"
+                      "type": "number",
+                      "description": "Normalized magnetometer innovation ratio."
                     },
                     "innov_flags": {
-                      "type": "number"
+                      "type": "number",
+                      "description": "Optional bitmask of EKF fault/innovation flags."
                     }
                   }
                 }
               },
               "events": {
                 "type": "array",
+                "description": "Optional timestamped flight-mode, failsafe, or arming events.",
                 "items": {
                   "type": "object",
                   "required": [
@@ -1268,16 +1522,20 @@
                   "additionalProperties": true,
                   "properties": {
                     "t_s": {
-                      "type": "number"
+                      "type": "number",
+                      "description": "Monotonic sample timestamp in seconds."
                     },
                     "kind": {
-                      "type": "string"
+                      "type": "string",
+                      "description": "Event category such as FAILSAFE, MODE, or ARM."
                     },
                     "code": {
-                      "type": "number"
+                      "type": "number",
+                      "description": "Numeric event or submode code."
                     },
                     "detail": {
-                      "type": "string"
+                      "type": "string",
+                      "description": "Human-readable event message."
                     }
                   }
                 }
@@ -1337,11 +1595,13 @@
               "ulog",
               "bbl"
             ],
+            "default": "auto",
             "description": "Binary format hint (defaults to auto magic-byte detection)."
           },
           "log_index": {
             "type": "integer",
             "minimum": 0,
+            "default": 0,
             "description": "0-based session index for multi-log Betaflight .bbl files."
           },
           "firmware": {
@@ -1363,13 +1623,31 @@
             "type": "object",
             "additionalProperties": true,
             "description": "Normalized JSON telemetry alternative to log_base64 (at least one stream must be non-empty).",
+            "examples": [
+              {
+                "battery": [
+                  {
+                    "t_s": 0,
+                    "voltage_v": 25,
+                    "current_a": 0
+                  },
+                  {
+                    "t_s": 1,
+                    "voltage_v": 24.75,
+                    "current_a": 10
+                  }
+                ]
+              }
+            ],
             "properties": {
               "sample_rate_hz": {
                 "type": "number",
-                "exclusiveMinimum": 0
+                "exclusiveMinimum": 0,
+                "description": "Optional explicit IMU/control sample rate in Hz (inferred from t_s if omitted)."
               },
               "battery": {
                 "type": "array",
+                "description": "Battery voltage/current readings over time.",
                 "items": {
                   "type": "object",
                   "required": [
@@ -1379,25 +1657,31 @@
                   "additionalProperties": true,
                   "properties": {
                     "t_s": {
-                      "type": "number"
+                      "type": "number",
+                      "description": "Monotonic sample timestamp in seconds."
                     },
                     "voltage_v": {
-                      "type": "number"
+                      "type": "number",
+                      "description": "Pack terminal voltage in Volts."
                     },
                     "current_a": {
-                      "type": "number"
+                      "type": "number",
+                      "description": "Pack discharge current in Amperes."
                     },
                     "remaining_pct": {
-                      "type": "number"
+                      "type": "number",
+                      "description": "Optional state-of-charge percentage [0..100]."
                     },
                     "cell_count": {
-                      "type": "integer"
+                      "type": "integer",
+                      "description": "Optional series cell count (1..16)."
                     }
                   }
                 }
               },
               "imu": {
                 "type": "array",
+                "description": "Gyro/accel IMU samples (>= 16 needed for FFT).",
                 "items": {
                   "type": "object",
                   "required": [
@@ -1409,34 +1693,43 @@
                   "additionalProperties": true,
                   "properties": {
                     "t_s": {
-                      "type": "number"
+                      "type": "number",
+                      "description": "Monotonic sample timestamp in seconds."
                     },
                     "gx": {
-                      "type": "number"
+                      "type": "number",
+                      "description": "Roll gyro rate in rad/s."
                     },
                     "gy": {
-                      "type": "number"
+                      "type": "number",
+                      "description": "Pitch gyro rate in rad/s."
                     },
                     "gz": {
-                      "type": "number"
+                      "type": "number",
+                      "description": "Yaw gyro rate in rad/s."
                     },
                     "ax": {
-                      "type": "number"
+                      "type": "number",
+                      "description": "Optional longitudinal acceleration in m/s^2."
                     },
                     "ay": {
-                      "type": "number"
+                      "type": "number",
+                      "description": "Optional lateral acceleration in m/s^2."
                     },
                     "az": {
-                      "type": "number"
+                      "type": "number",
+                      "description": "Optional vertical acceleration in m/s^2."
                     },
                     "clip_count": {
-                      "type": "number"
+                      "type": "number",
+                      "description": "Optional cumulative accelerometer clip count."
                     }
                   }
                 }
               },
               "motors": {
                 "type": "array",
+                "description": "Motor actuator output samples.",
                 "items": {
                   "type": "object",
                   "required": [
@@ -1446,23 +1739,27 @@
                   "additionalProperties": true,
                   "properties": {
                     "t_s": {
-                      "type": "number"
+                      "type": "number",
+                      "description": "Monotonic sample timestamp in seconds."
                     },
                     "outputs": {
                       "type": "array",
                       "minItems": 1,
                       "items": {
                         "type": "number"
-                      }
+                      },
+                      "description": "Normalized [0..1] or PWM motor channel outputs."
                     },
                     "throttle_norm": {
-                      "type": "number"
+                      "type": "number",
+                      "description": "Optional pilot/controller throttle command [0..1]."
                     }
                   }
                 }
               },
               "attitude": {
                 "type": "array",
+                "description": "Actual vs desired Euler attitude samples in degrees.",
                 "items": {
                   "type": "object",
                   "required": [
@@ -1474,31 +1771,39 @@
                   "additionalProperties": true,
                   "properties": {
                     "t_s": {
-                      "type": "number"
+                      "type": "number",
+                      "description": "Monotonic sample timestamp in seconds."
                     },
                     "roll_deg": {
-                      "type": "number"
+                      "type": "number",
+                      "description": "Measured roll angle in degrees."
                     },
                     "pitch_deg": {
-                      "type": "number"
+                      "type": "number",
+                      "description": "Measured pitch angle in degrees."
                     },
                     "yaw_deg": {
-                      "type": "number"
+                      "type": "number",
+                      "description": "Measured yaw heading in degrees."
                     },
                     "des_roll_deg": {
-                      "type": "number"
+                      "type": "number",
+                      "description": "Optional target roll setpoint in degrees."
                     },
                     "des_pitch_deg": {
-                      "type": "number"
+                      "type": "number",
+                      "description": "Optional target pitch setpoint in degrees."
                     },
                     "des_yaw_deg": {
-                      "type": "number"
+                      "type": "number",
+                      "description": "Optional target yaw setpoint in degrees."
                     }
                   }
                 }
               },
               "vibe": {
                 "type": "array",
+                "description": "Flight-controller vibration metrics and clip counters.",
                 "items": {
                   "type": "object",
                   "required": [
@@ -1510,25 +1815,31 @@
                   "additionalProperties": true,
                   "properties": {
                     "t_s": {
-                      "type": "number"
+                      "type": "number",
+                      "description": "Monotonic sample timestamp in seconds."
                     },
                     "vx": {
-                      "type": "number"
+                      "type": "number",
+                      "description": "X-axis RMS vibration in m/s^2."
                     },
                     "vy": {
-                      "type": "number"
+                      "type": "number",
+                      "description": "Y-axis RMS vibration in m/s^2."
                     },
                     "vz": {
-                      "type": "number"
+                      "type": "number",
+                      "description": "Z-axis RMS vibration in m/s^2."
                     },
                     "clip0": {
-                      "type": "number"
+                      "type": "number",
+                      "description": "Optional primary IMU clip counter."
                     }
                   }
                 }
               },
               "ekf": {
                 "type": "array",
+                "description": "EKF innovation variance ratios and status flags.",
                 "items": {
                   "type": "object",
                   "required": [
@@ -1541,28 +1852,35 @@
                   "additionalProperties": true,
                   "properties": {
                     "t_s": {
-                      "type": "number"
+                      "type": "number",
+                      "description": "Monotonic sample timestamp in seconds."
                     },
                     "vel_var": {
-                      "type": "number"
+                      "type": "number",
+                      "description": "Normalized velocity innovation ratio."
                     },
                     "pos_var": {
-                      "type": "number"
+                      "type": "number",
+                      "description": "Normalized horizontal position innovation ratio."
                     },
                     "hgt_var": {
-                      "type": "number"
+                      "type": "number",
+                      "description": "Normalized altitude innovation ratio."
                     },
                     "mag_var": {
-                      "type": "number"
+                      "type": "number",
+                      "description": "Normalized magnetometer innovation ratio."
                     },
                     "innov_flags": {
-                      "type": "number"
+                      "type": "number",
+                      "description": "Optional bitmask of EKF fault/innovation flags."
                     }
                   }
                 }
               },
               "events": {
                 "type": "array",
+                "description": "Optional timestamped flight-mode, failsafe, or arming events.",
                 "items": {
                   "type": "object",
                   "required": [
@@ -1571,16 +1889,20 @@
                   "additionalProperties": true,
                   "properties": {
                     "t_s": {
-                      "type": "number"
+                      "type": "number",
+                      "description": "Monotonic sample timestamp in seconds."
                     },
                     "kind": {
-                      "type": "string"
+                      "type": "string",
+                      "description": "Event category such as FAILSAFE, MODE, or ARM."
                     },
                     "code": {
-                      "type": "number"
+                      "type": "number",
+                      "description": "Numeric event or submode code."
                     },
                     "detail": {
-                      "type": "string"
+                      "type": "string",
+                      "description": "Human-readable event message."
                     }
                   }
                 }
@@ -1595,6 +1917,7 @@
             "type": "number",
             "exclusiveMinimum": 0,
             "maximum": 25,
+            "default": 25,
             "description": "Max relative parameter step percentage in (0, 25] (default 25)."
           },
           "target_firmware": {
@@ -1754,11 +2077,13 @@
                   "ulog",
                   "bbl"
                 ],
+                "default": "auto",
                 "description": "Binary format hint (defaults to auto magic-byte detection)."
               },
               "log_index": {
                 "type": "integer",
                 "minimum": 0,
+                "default": 0,
                 "description": "0-based session index for multi-log Betaflight .bbl files."
               },
               "firmware": {
@@ -1780,13 +2105,31 @@
                 "type": "object",
                 "additionalProperties": true,
                 "description": "Normalized JSON telemetry alternative to log_base64 (at least one stream must be non-empty).",
+                "examples": [
+                  {
+                    "battery": [
+                      {
+                        "t_s": 0,
+                        "voltage_v": 25,
+                        "current_a": 0
+                      },
+                      {
+                        "t_s": 1,
+                        "voltage_v": 24.75,
+                        "current_a": 10
+                      }
+                    ]
+                  }
+                ],
                 "properties": {
                   "sample_rate_hz": {
                     "type": "number",
-                    "exclusiveMinimum": 0
+                    "exclusiveMinimum": 0,
+                    "description": "Optional explicit IMU/control sample rate in Hz (inferred from t_s if omitted)."
                   },
                   "battery": {
                     "type": "array",
+                    "description": "Battery voltage/current readings over time.",
                     "items": {
                       "type": "object",
                       "required": [
@@ -1796,25 +2139,31 @@
                       "additionalProperties": true,
                       "properties": {
                         "t_s": {
-                          "type": "number"
+                          "type": "number",
+                          "description": "Monotonic sample timestamp in seconds."
                         },
                         "voltage_v": {
-                          "type": "number"
+                          "type": "number",
+                          "description": "Pack terminal voltage in Volts."
                         },
                         "current_a": {
-                          "type": "number"
+                          "type": "number",
+                          "description": "Pack discharge current in Amperes."
                         },
                         "remaining_pct": {
-                          "type": "number"
+                          "type": "number",
+                          "description": "Optional state-of-charge percentage [0..100]."
                         },
                         "cell_count": {
-                          "type": "integer"
+                          "type": "integer",
+                          "description": "Optional series cell count (1..16)."
                         }
                       }
                     }
                   },
                   "imu": {
                     "type": "array",
+                    "description": "Gyro/accel IMU samples (>= 16 needed for FFT).",
                     "items": {
                       "type": "object",
                       "required": [
@@ -1826,34 +2175,43 @@
                       "additionalProperties": true,
                       "properties": {
                         "t_s": {
-                          "type": "number"
+                          "type": "number",
+                          "description": "Monotonic sample timestamp in seconds."
                         },
                         "gx": {
-                          "type": "number"
+                          "type": "number",
+                          "description": "Roll gyro rate in rad/s."
                         },
                         "gy": {
-                          "type": "number"
+                          "type": "number",
+                          "description": "Pitch gyro rate in rad/s."
                         },
                         "gz": {
-                          "type": "number"
+                          "type": "number",
+                          "description": "Yaw gyro rate in rad/s."
                         },
                         "ax": {
-                          "type": "number"
+                          "type": "number",
+                          "description": "Optional longitudinal acceleration in m/s^2."
                         },
                         "ay": {
-                          "type": "number"
+                          "type": "number",
+                          "description": "Optional lateral acceleration in m/s^2."
                         },
                         "az": {
-                          "type": "number"
+                          "type": "number",
+                          "description": "Optional vertical acceleration in m/s^2."
                         },
                         "clip_count": {
-                          "type": "number"
+                          "type": "number",
+                          "description": "Optional cumulative accelerometer clip count."
                         }
                       }
                     }
                   },
                   "motors": {
                     "type": "array",
+                    "description": "Motor actuator output samples.",
                     "items": {
                       "type": "object",
                       "required": [
@@ -1863,23 +2221,27 @@
                       "additionalProperties": true,
                       "properties": {
                         "t_s": {
-                          "type": "number"
+                          "type": "number",
+                          "description": "Monotonic sample timestamp in seconds."
                         },
                         "outputs": {
                           "type": "array",
                           "minItems": 1,
                           "items": {
                             "type": "number"
-                          }
+                          },
+                          "description": "Normalized [0..1] or PWM motor channel outputs."
                         },
                         "throttle_norm": {
-                          "type": "number"
+                          "type": "number",
+                          "description": "Optional pilot/controller throttle command [0..1]."
                         }
                       }
                     }
                   },
                   "attitude": {
                     "type": "array",
+                    "description": "Actual vs desired Euler attitude samples in degrees.",
                     "items": {
                       "type": "object",
                       "required": [
@@ -1891,31 +2253,39 @@
                       "additionalProperties": true,
                       "properties": {
                         "t_s": {
-                          "type": "number"
+                          "type": "number",
+                          "description": "Monotonic sample timestamp in seconds."
                         },
                         "roll_deg": {
-                          "type": "number"
+                          "type": "number",
+                          "description": "Measured roll angle in degrees."
                         },
                         "pitch_deg": {
-                          "type": "number"
+                          "type": "number",
+                          "description": "Measured pitch angle in degrees."
                         },
                         "yaw_deg": {
-                          "type": "number"
+                          "type": "number",
+                          "description": "Measured yaw heading in degrees."
                         },
                         "des_roll_deg": {
-                          "type": "number"
+                          "type": "number",
+                          "description": "Optional target roll setpoint in degrees."
                         },
                         "des_pitch_deg": {
-                          "type": "number"
+                          "type": "number",
+                          "description": "Optional target pitch setpoint in degrees."
                         },
                         "des_yaw_deg": {
-                          "type": "number"
+                          "type": "number",
+                          "description": "Optional target yaw setpoint in degrees."
                         }
                       }
                     }
                   },
                   "vibe": {
                     "type": "array",
+                    "description": "Flight-controller vibration metrics and clip counters.",
                     "items": {
                       "type": "object",
                       "required": [
@@ -1927,25 +2297,31 @@
                       "additionalProperties": true,
                       "properties": {
                         "t_s": {
-                          "type": "number"
+                          "type": "number",
+                          "description": "Monotonic sample timestamp in seconds."
                         },
                         "vx": {
-                          "type": "number"
+                          "type": "number",
+                          "description": "X-axis RMS vibration in m/s^2."
                         },
                         "vy": {
-                          "type": "number"
+                          "type": "number",
+                          "description": "Y-axis RMS vibration in m/s^2."
                         },
                         "vz": {
-                          "type": "number"
+                          "type": "number",
+                          "description": "Z-axis RMS vibration in m/s^2."
                         },
                         "clip0": {
-                          "type": "number"
+                          "type": "number",
+                          "description": "Optional primary IMU clip counter."
                         }
                       }
                     }
                   },
                   "ekf": {
                     "type": "array",
+                    "description": "EKF innovation variance ratios and status flags.",
                     "items": {
                       "type": "object",
                       "required": [
@@ -1958,28 +2334,35 @@
                       "additionalProperties": true,
                       "properties": {
                         "t_s": {
-                          "type": "number"
+                          "type": "number",
+                          "description": "Monotonic sample timestamp in seconds."
                         },
                         "vel_var": {
-                          "type": "number"
+                          "type": "number",
+                          "description": "Normalized velocity innovation ratio."
                         },
                         "pos_var": {
-                          "type": "number"
+                          "type": "number",
+                          "description": "Normalized horizontal position innovation ratio."
                         },
                         "hgt_var": {
-                          "type": "number"
+                          "type": "number",
+                          "description": "Normalized altitude innovation ratio."
                         },
                         "mag_var": {
-                          "type": "number"
+                          "type": "number",
+                          "description": "Normalized magnetometer innovation ratio."
                         },
                         "innov_flags": {
-                          "type": "number"
+                          "type": "number",
+                          "description": "Optional bitmask of EKF fault/innovation flags."
                         }
                       }
                     }
                   },
                   "events": {
                     "type": "array",
+                    "description": "Optional timestamped flight-mode, failsafe, or arming events.",
                     "items": {
                       "type": "object",
                       "required": [
@@ -1988,16 +2371,20 @@
                       "additionalProperties": true,
                       "properties": {
                         "t_s": {
-                          "type": "number"
+                          "type": "number",
+                          "description": "Monotonic sample timestamp in seconds."
                         },
                         "kind": {
-                          "type": "string"
+                          "type": "string",
+                          "description": "Event category such as FAILSAFE, MODE, or ARM."
                         },
                         "code": {
-                          "type": "number"
+                          "type": "number",
+                          "description": "Numeric event or submode code."
                         },
                         "detail": {
-                          "type": "string"
+                          "type": "string",
+                          "description": "Human-readable event message."
                         }
                       }
                     }
@@ -2023,11 +2410,13 @@
                   "ulog",
                   "bbl"
                 ],
+                "default": "auto",
                 "description": "Binary format hint (defaults to auto magic-byte detection)."
               },
               "log_index": {
                 "type": "integer",
                 "minimum": 0,
+                "default": 0,
                 "description": "0-based session index for multi-log Betaflight .bbl files."
               },
               "firmware": {
@@ -2049,13 +2438,31 @@
                 "type": "object",
                 "additionalProperties": true,
                 "description": "Normalized JSON telemetry alternative to log_base64 (at least one stream must be non-empty).",
+                "examples": [
+                  {
+                    "battery": [
+                      {
+                        "t_s": 0,
+                        "voltage_v": 25,
+                        "current_a": 0
+                      },
+                      {
+                        "t_s": 1,
+                        "voltage_v": 24.75,
+                        "current_a": 10
+                      }
+                    ]
+                  }
+                ],
                 "properties": {
                   "sample_rate_hz": {
                     "type": "number",
-                    "exclusiveMinimum": 0
+                    "exclusiveMinimum": 0,
+                    "description": "Optional explicit IMU/control sample rate in Hz (inferred from t_s if omitted)."
                   },
                   "battery": {
                     "type": "array",
+                    "description": "Battery voltage/current readings over time.",
                     "items": {
                       "type": "object",
                       "required": [
@@ -2065,25 +2472,31 @@
                       "additionalProperties": true,
                       "properties": {
                         "t_s": {
-                          "type": "number"
+                          "type": "number",
+                          "description": "Monotonic sample timestamp in seconds."
                         },
                         "voltage_v": {
-                          "type": "number"
+                          "type": "number",
+                          "description": "Pack terminal voltage in Volts."
                         },
                         "current_a": {
-                          "type": "number"
+                          "type": "number",
+                          "description": "Pack discharge current in Amperes."
                         },
                         "remaining_pct": {
-                          "type": "number"
+                          "type": "number",
+                          "description": "Optional state-of-charge percentage [0..100]."
                         },
                         "cell_count": {
-                          "type": "integer"
+                          "type": "integer",
+                          "description": "Optional series cell count (1..16)."
                         }
                       }
                     }
                   },
                   "imu": {
                     "type": "array",
+                    "description": "Gyro/accel IMU samples (>= 16 needed for FFT).",
                     "items": {
                       "type": "object",
                       "required": [
@@ -2095,34 +2508,43 @@
                       "additionalProperties": true,
                       "properties": {
                         "t_s": {
-                          "type": "number"
+                          "type": "number",
+                          "description": "Monotonic sample timestamp in seconds."
                         },
                         "gx": {
-                          "type": "number"
+                          "type": "number",
+                          "description": "Roll gyro rate in rad/s."
                         },
                         "gy": {
-                          "type": "number"
+                          "type": "number",
+                          "description": "Pitch gyro rate in rad/s."
                         },
                         "gz": {
-                          "type": "number"
+                          "type": "number",
+                          "description": "Yaw gyro rate in rad/s."
                         },
                         "ax": {
-                          "type": "number"
+                          "type": "number",
+                          "description": "Optional longitudinal acceleration in m/s^2."
                         },
                         "ay": {
-                          "type": "number"
+                          "type": "number",
+                          "description": "Optional lateral acceleration in m/s^2."
                         },
                         "az": {
-                          "type": "number"
+                          "type": "number",
+                          "description": "Optional vertical acceleration in m/s^2."
                         },
                         "clip_count": {
-                          "type": "number"
+                          "type": "number",
+                          "description": "Optional cumulative accelerometer clip count."
                         }
                       }
                     }
                   },
                   "motors": {
                     "type": "array",
+                    "description": "Motor actuator output samples.",
                     "items": {
                       "type": "object",
                       "required": [
@@ -2132,23 +2554,27 @@
                       "additionalProperties": true,
                       "properties": {
                         "t_s": {
-                          "type": "number"
+                          "type": "number",
+                          "description": "Monotonic sample timestamp in seconds."
                         },
                         "outputs": {
                           "type": "array",
                           "minItems": 1,
                           "items": {
                             "type": "number"
-                          }
+                          },
+                          "description": "Normalized [0..1] or PWM motor channel outputs."
                         },
                         "throttle_norm": {
-                          "type": "number"
+                          "type": "number",
+                          "description": "Optional pilot/controller throttle command [0..1]."
                         }
                       }
                     }
                   },
                   "attitude": {
                     "type": "array",
+                    "description": "Actual vs desired Euler attitude samples in degrees.",
                     "items": {
                       "type": "object",
                       "required": [
@@ -2160,31 +2586,39 @@
                       "additionalProperties": true,
                       "properties": {
                         "t_s": {
-                          "type": "number"
+                          "type": "number",
+                          "description": "Monotonic sample timestamp in seconds."
                         },
                         "roll_deg": {
-                          "type": "number"
+                          "type": "number",
+                          "description": "Measured roll angle in degrees."
                         },
                         "pitch_deg": {
-                          "type": "number"
+                          "type": "number",
+                          "description": "Measured pitch angle in degrees."
                         },
                         "yaw_deg": {
-                          "type": "number"
+                          "type": "number",
+                          "description": "Measured yaw heading in degrees."
                         },
                         "des_roll_deg": {
-                          "type": "number"
+                          "type": "number",
+                          "description": "Optional target roll setpoint in degrees."
                         },
                         "des_pitch_deg": {
-                          "type": "number"
+                          "type": "number",
+                          "description": "Optional target pitch setpoint in degrees."
                         },
                         "des_yaw_deg": {
-                          "type": "number"
+                          "type": "number",
+                          "description": "Optional target yaw setpoint in degrees."
                         }
                       }
                     }
                   },
                   "vibe": {
                     "type": "array",
+                    "description": "Flight-controller vibration metrics and clip counters.",
                     "items": {
                       "type": "object",
                       "required": [
@@ -2196,25 +2630,31 @@
                       "additionalProperties": true,
                       "properties": {
                         "t_s": {
-                          "type": "number"
+                          "type": "number",
+                          "description": "Monotonic sample timestamp in seconds."
                         },
                         "vx": {
-                          "type": "number"
+                          "type": "number",
+                          "description": "X-axis RMS vibration in m/s^2."
                         },
                         "vy": {
-                          "type": "number"
+                          "type": "number",
+                          "description": "Y-axis RMS vibration in m/s^2."
                         },
                         "vz": {
-                          "type": "number"
+                          "type": "number",
+                          "description": "Z-axis RMS vibration in m/s^2."
                         },
                         "clip0": {
-                          "type": "number"
+                          "type": "number",
+                          "description": "Optional primary IMU clip counter."
                         }
                       }
                     }
                   },
                   "ekf": {
                     "type": "array",
+                    "description": "EKF innovation variance ratios and status flags.",
                     "items": {
                       "type": "object",
                       "required": [
@@ -2227,28 +2667,35 @@
                       "additionalProperties": true,
                       "properties": {
                         "t_s": {
-                          "type": "number"
+                          "type": "number",
+                          "description": "Monotonic sample timestamp in seconds."
                         },
                         "vel_var": {
-                          "type": "number"
+                          "type": "number",
+                          "description": "Normalized velocity innovation ratio."
                         },
                         "pos_var": {
-                          "type": "number"
+                          "type": "number",
+                          "description": "Normalized horizontal position innovation ratio."
                         },
                         "hgt_var": {
-                          "type": "number"
+                          "type": "number",
+                          "description": "Normalized altitude innovation ratio."
                         },
                         "mag_var": {
-                          "type": "number"
+                          "type": "number",
+                          "description": "Normalized magnetometer innovation ratio."
                         },
                         "innov_flags": {
-                          "type": "number"
+                          "type": "number",
+                          "description": "Optional bitmask of EKF fault/innovation flags."
                         }
                       }
                     }
                   },
                   "events": {
                     "type": "array",
+                    "description": "Optional timestamped flight-mode, failsafe, or arming events.",
                     "items": {
                       "type": "object",
                       "required": [
@@ -2257,16 +2704,20 @@
                       "additionalProperties": true,
                       "properties": {
                         "t_s": {
-                          "type": "number"
+                          "type": "number",
+                          "description": "Monotonic sample timestamp in seconds."
                         },
                         "kind": {
-                          "type": "string"
+                          "type": "string",
+                          "description": "Event category such as FAILSAFE, MODE, or ARM."
                         },
                         "code": {
-                          "type": "number"
+                          "type": "number",
+                          "description": "Numeric event or submode code."
                         },
                         "detail": {
-                          "type": "string"
+                          "type": "string",
+                          "description": "Human-readable event message."
                         }
                       }
                     }
