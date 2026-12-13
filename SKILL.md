@@ -10,7 +10,13 @@ description: >-
 
 ## Start with the hosted tools
 
-Connect to `https://flightmortem-mcp.raymond-deoliveira.workers.dev/mcp` and call `tools/list` for the current arguments and pricing. Use `fm_inspect_log` to list channels in a recorded DataFlash, ULog or Blackbox file. Use `fm_power_health` when the log includes voltage and current or the caller has normalized `telemetry.battery`. Both calls are free and require no credentials.
+- **Hosted endpoint**: `https://flightmortem-mcp.raymond-deoliveira.workers.dev/mcp` (`claude mcp add --transport http flightmortem https://flightmortem-mcp.raymond-deoliveira.workers.dev/mcp`)
+- **Live Browser Sample**: `https://www.raymonddeoliveira.com/software#flightmortem-example`
+- **Apify Actor**: `https://apify.com/raydeoliveira/flightmortem-mcp`
+
+Connect to `https://flightmortem-mcp.raymond-deoliveira.workers.dev/mcp` and call `tools/list` for the current arguments and pricing:
+- **Free (no auth)**: `fm_inspect_log` (parse `.bin`/`.ulog`/`.bbl`/JSON channels & sample rates), `fm_power_health` (cell count, sag %, OLS battery `R_int` in `mOhm`), `fm_fft_spectrum` (Welch Hann gyro/accel PSD & notch targets), `fm_crash_diagnose` (8-cause root-cause ranking).
+- **Metered (`$0.01–$0.015` x402 v2 or `$29` Polar Pro `X-Polar-License-Key`)**: `fm_tune_diff` (`$0.015`, `<=25%`-step PID/notch diff), `fm_compare_flights` (`$0.010`, before/after regression delta).
 
 Start with the [synthetic PX4 ULog fixture](https://github.com/raydeoliveira/flightmortem#inspect-a-px4-ulog-file). Its four readings cover 3 seconds. The hosted parser returned `px4_ulog` with 4 battery samples, and the battery analysis returned `r_int_mohm: 25`. A hosted request sends its supplied bytes to FlightMortem. Use the fixture or choose a log you can share.
 

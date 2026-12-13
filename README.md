@@ -1,6 +1,8 @@
 # FlightMortem
 
-> **Try Live:** [Browser Sample](https://www.raymonddeoliveira.com/software#flightmortem-example) · [Apify Actor](https://apify.com/raydeoliveira/flightmortem-mcp) · **Buy Pro ($29):** [Polar Checkout](https://buy.polar.sh/polar_cl_qBGivPZfy8sSjg81OkKqtWmXZqGorfs4jLAQC4QojVO) · **Verified MCP:** [Glama](https://glama.ai/mcp/servers/raydeoliveira/flightmortem) · **Registry:** [io.github.raydeoliveira/flightmortem](https://registry.modelcontextprotocol.io/v0.1/servers/io.github.raydeoliveira%2Fflightmortem/versions/latest) · **Claude Code:** `claude mcp add --transport http flightmortem https://flightmortem-mcp.raymond-deoliveira.workers.dev/mcp`
+[![raydeoliveira/flightmortem MCP server](https://glama.ai/mcp/servers/raydeoliveira/flightmortem/badges/score.svg)](https://glama.ai/mcp/servers/raydeoliveira/flightmortem)
+
+> **Try Live:** [Browser Sample](https://www.raymonddeoliveira.com/software#flightmortem-example) · [Apify Actor](https://apify.com/raydeoliveira/flightmortem-mcp) · **Buy Pro ($29):** [Polar Checkout](https://buy.polar.sh/polar_cl_qBGivPZfy8sSjg81OkKqtWmXZqGorfs4jLAQC4QojVO) · **Verified MCP:** [Glama](https://glama.ai/mcp/servers/raydeoliveira/flightmortem) · **Registry:** [io.github.raydeoliveira/flightmortem](https://registry.modelcontextprotocol.io/v0.1/servers/io.github.raydeoliveira%2Fflightmortem/versions/latest) · **Claude Code:** `claude mcp add --transport http flightmortem https://flightmortem-mcp.raymond-deoliveira.workers.dev/mcp` · **Skill:** `npx skills add raydeoliveira/flightmortem`
 
 FlightMortem is a drone flight log analyzer for ArduPilot DataFlash, PX4 ULog and Betaflight Blackbox. Inspect a recorded file to see what it contains, or use its battery and IMU readings for resistance and vibration analysis.
 
