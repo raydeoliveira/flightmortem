@@ -1,26 +1,19 @@
 # FlightMortem
 
+FlightMortem analyzes recorded drone flight logs from ArduPilot DataFlash, PX4 ULog and Betaflight Blackbox in your browser or MCP client. Inspect the channels, estimate battery resistance or measure vibration without connecting a flight controller.
+
 [![raydeoliveira/flightmortem MCP server](https://glama.ai/mcp/servers/raydeoliveira/flightmortem/badges/score.svg)](https://glama.ai/mcp/servers/raydeoliveira/flightmortem)
-
-> **Try Live:** [Browser Sample](https://www.raymonddeoliveira.com/software#flightmortem-example) · [Apify Actor](https://apify.com/raydeoliveira/flightmortem-mcp) · **Buy Pro ($29):** [Polar Checkout](https://buy.polar.sh/polar_cl_qBGivPZfy8sSjg81OkKqtWmXZqGorfs4jLAQC4QojVO) · **Verified MCP:** [Glama](https://glama.ai/mcp/servers/raydeoliveira/flightmortem) · **Registry:** [io.github.raydeoliveira/flightmortem](https://registry.modelcontextprotocol.io/v0.1/servers/io.github.raydeoliveira%2Fflightmortem/versions/latest) · **Claude Code:** `claude mcp add --transport http flightmortem https://flightmortem-mcp.raymond-deoliveira.workers.dev/mcp` · **Skill:** `npx skills add raydeoliveira/flightmortem`
-
-FlightMortem is a drone flight log analyzer for ArduPilot DataFlash, PX4 ULog and Betaflight Blackbox. Inspect a recorded file to see what it contains, or use its battery and IMU readings for resistance and vibration analysis.
 
 ## Quick Start
 
-[Run the free battery sample in your browser](https://www.raymonddeoliveira.com/software#flightmortem-example). Open **Try a free battery analysis** and click **Analyze sample**. Four synthetic readings give an estimated pack resistance of **25 mΩ**.
+[Run the free battery sample](https://www.raymonddeoliveira.com/software/flightmortem) without uploading a flight log. In four synthetic readings, the pack drops from 25 V to 24.25 V as current rises from 0 to 30 A. That's **3% voltage sag** and an estimated **25 mΩ** of pack resistance.
 
-[Try FlightMortem on Apify](https://apify.com/raydeoliveira/flightmortem-mcp) to run the same prefilled sample. Its single dataset row gives `data.r_int_mohm` of `25` and `data.sample_count` of `4`. The sample uses zero paid Actor events.
+[Inspect a PX4 sample](#inspect-a-px4-ulog-file) · [Connect an MCP client](#connect-an-mcp-client) · [Preview a flight comparison](#compare-battery-sag-across-two-flights)
 
-You can also [inspect a synthetic PX4 ULog file](#inspect-a-px4-ulog-file) to try the binary parser.
-
-<details>
-<summary>Run the free battery sample with curl</summary>
-
-Send these four voltage and current readings to FlightMortem’s hosted MCP endpoint.
+To reproduce the result with curl, send the four readings to the hosted service. No account or API key is needed.
 
 ```bash
-curl -fsS https://flightmortem-mcp.raymond-deoliveira.workers.dev/mcp \
+curl -q -fsS --max-time 15 https://flightmortem-mcp.raymond-deoliveira.workers.dev/mcp \
   -H 'Content-Type: application/json' --data-binary @- <<'JSON'
 {
   "jsonrpc": "2.0", "id": 1, "method": "tools/call",
@@ -34,9 +27,7 @@ curl -fsS https://flightmortem-mcp.raymond-deoliveira.workers.dev/mcp \
 JSON
 ```
 
-Look for `r_int_mohm: 25` and `sample_count: 4` under `result.structuredContent`.
-
-</details>
+Look for `r_int_mohm: 25`, `sag_pct: 3` and `sample_count: 4` under `result.structuredContent`. The fitted slope is −0.025 V per ampere. FlightMortem reports its magnitude in milliohms.
 
 ## Inspect a PX4 ULog file
 
@@ -45,13 +36,59 @@ Look for `r_int_mohm: 25` and `sample_count: 4` under `result.structuredContent`
 ```bash
 log_base64=$(base64 < px4-battery.ulg | tr -d '\r\n')
 printf '{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"fm_inspect_log","arguments":{"log_base64":"%s"}}}\n' "$log_base64" |
-  curl -fsS https://flightmortem-mcp.raymond-deoliveira.workers.dev/mcp \
+  curl -q -fsS --max-time 15 https://flightmortem-mcp.raymond-deoliveira.workers.dev/mcp \
     -H 'Content-Type: application/json' --data-binary @-
 ```
 
-The hosted release returned `format: "px4_ulog"`, `duration_s: 3`, `sample_counts.battery: 4` and an empty `warnings` list. For a battery estimate from the same file, change `fm_inspect_log` to `fm_power_health`. The same four readings give `r_int_mohm: 25`.
+The hosted parser returned `format: "px4_ulog"`, `duration_s: 3`, `sample_counts.battery: 4` and an empty `warnings` list. Change `fm_inspect_log` to `fm_power_health` to recover `r_int_mohm: 25` from this 255-byte file. It has no IMU samples, so it can't support a vibration spectrum.
 
-To inspect your own file, replace `px4-battery.ulg` with its quoted path. Use the same inspection request for an ArduPilot DataFlash `.bin`, a PX4 ULog v1 `.ulg` or `.ulog`, or a Betaflight Blackbox `.bbl`. The decoder identifies the format from the file bytes. Inspect the sample counts first to see whether a log contains the channels needed for an analysis. For battery estimates, supply a binary log with voltage and current readings or send normalized JSON as `telemetry.battery`. The hosted endpoint receives the supplied file bytes and accepts files up to 1.5 MiB decoded.
+### Inspect your own log
+
+The hosted endpoint receives the file bytes. Use a log you can share and keep the entire JSON request under 2 MiB, including the base64 text. Replace `px4-battery.ulg` with the quoted path to an ArduPilot DataFlash `.bin`, a PX4 ULog v1 `.ulg` or `.ulog`, or a Betaflight Blackbox `.bbl`. The decoder detects the format from the bytes.
+
+**If `r_int_mohm` is null**, check the recorded channels. Resistance estimation needs at least four readings that pair pack voltage with current. The readings must vary enough to fit a line, and the fitted voltage must fall as discharge current rises. You can also send the pairs as `telemetry.battery` using the curl example above.
+
+## Compare battery sag across two flights
+
+The [two synthetic recordings](examples/battery-comparison.json) use identical current steps. The second pack falls to 24.70 V at 30 A. The local `fm_compare_flights` calculation returned `IMPROVED` for the one metric these readings support.
+
+| Metric | Baseline | Candidate | Change |
+|---|---:|---:|---:|
+| Voltage sag | 3.0% | 1.2% | −1.8 percentage points |
+
+The relative change is −60% (`sag_delta_pct: -60`). Four other metrics are unavailable because the example contains only battery data.
+
+For one pack, `fm_power_health` is free. To compare both recordings automatically, pass the [example JSON](examples/battery-comparison.json) as the arguments to `fm_compare_flights`. The hosted comparison costs `$0.01` via x402 or accepts a [$29 Pro key](https://buy.polar.sh/polar_cl_qBGivPZfy8sSjg81OkKqtWmXZqGorfs4jLAQC4QojVO).
+
+## Connect an MCP client
+
+Choose one setup. The free tools use Streamable HTTP without credentials.
+
+**Codex**
+
+```bash
+codex mcp add flightmortem --url https://flightmortem-mcp.raymond-deoliveira.workers.dev/mcp
+```
+
+**Claude Code**
+
+```bash
+claude mcp add --transport http flightmortem https://flightmortem-mcp.raymond-deoliveira.workers.dev/mcp
+```
+
+**Clients with an HTTP `mcpServers` configuration** can merge the `flightmortem` entry into their existing settings.
+
+```json
+{"mcpServers":{"flightmortem":{"url":"https://flightmortem-mcp.raymond-deoliveira.workers.dev/mcp"}}}
+```
+
+> Use only fm_power_health. At seconds 0 through 3, voltage is 25, 24.75, 24.5 and 24.25 V. The currents are 0, 10, 20 and 30 A. What are the pack resistance and voltage sag?
+
+Expect **25 mΩ** and **3% sag**. If you see HTTP 402, check the tool name. The power check is free. A Pro key belongs in the client's secret settings for the `X-Polar-License-Key` header. Keep it out of prompts and shared JSON.
+
+To disconnect, run `codex mcp remove flightmortem` or `claude mcp remove flightmortem`, or remove the JSON entry. See the [agent reference](SKILL.md) and [MCP Registry](https://registry.modelcontextprotocol.io/v0.1/servers/io.github.raydeoliveira%2Fflightmortem/versions/latest).
+
+[Try FlightMortem on Apify](https://apify.com/raydeoliveira/flightmortem-mcp) for the same prefilled sample. Its single dataset row gives `data.r_int_mohm` of `25` and `data.sample_count` of `4`. The sample uses zero paid Actor events.
 
 ## What It Does / What It Does Not Do
 
@@ -78,19 +115,19 @@ To inspect your own file, replace `px4-battery.ulg` with its quoted path. Use th
 
 Use the hosted endpoint with curl or an MCP client. The public GitHub repository contains documentation and MCP metadata. The local CLI and tests require a separate source checkout.
 
-The source checkout requires Node.js `>= 22.18.0` with zero runtime or dev npm dependencies:
+The source checkout requires Node.js `>= 22.18.0` with zero runtime or dev npm dependencies. The TypeScript files in `src/` total 328,535 bytes.
 
 ```bash
-node --test tests/*.test.ts
-node --test e2e/*.test.ts
+node --test --test-concurrency=2 tests/*.test.ts e2e/*.test.ts
 ```
 
-Measured runs of `0.2.0` on `node v25.9.0` (macOS Arm64):
-- Unit & integration (`node --test tests/*.test.ts`): `82` tests across `21` suites in `17` files (`82` pass, `0` fail, `0` skipped).
-- End-to-end (`node --test e2e/*.test.ts`): `2` tests in `1` suite (`2` pass, `0` fail, `0` skipped).
-- Mutation check: `49` hand-written mutants of the parsers, analysis rules, billing gate and CLI/MCP edges, each run against both suites; all `49` fail at least one test. The `0.1.2` suites caught `3` of the `28` mutants in the QA review's list.
+On Apple Silicon macOS with Node.js `v25.9.0`, all 99 tests passed across 26 suites. The HTTP tests need permission to listen on `127.0.0.1`.
+
+Earlier release checks for `0.2.0` included the following.
+
+- The mutation check covered 49 hand-written mutants of the parsers, analysis rules, billing gate and CLI/MCP edges. Each failed at least one test. The `0.1.2` suites caught 3 of the 28 mutants in the QA review's list.
 - Not repeated for `0.2.0`: the `0.1.x` checks against an independent Python oracle and against sample logs from `PX4/pyulog`, `ArduPilot/pymavlink` and `blackbox-log/blackbox-log`. No log files were downloaded for this release, and its Blackbox decoder is new.
-- Deployment, checked on 2026-12-07: the hosted Cloudflare Worker reports `0.2.0` at `/health` and in its MCP `initialize` reply, and the Official MCP Registry entry (`io.github.raydeoliveira/flightmortem`) lists `0.2.0`. The Apify Actor `pvPe9mMC8g9oY376d` was last built on 2026-12-04 (build `0.0.6`).
+- On 2026-12-07, the hosted Cloudflare Worker reported `0.2.0` at `/health` and in its MCP `initialize` reply. The Official MCP Registry entry listed `0.2.0`.
 
 To uninstall locally, remove the `flightmortem` directory.
 
@@ -104,7 +141,9 @@ Inspect capability schema and exit codes:
 node src/adapters/cli.ts --describe
 ```
 
-Analyze battery internal resistance (`R_int`) and cell sag via inline JSON or a `.bin`/`.ulog`/`.bbl` file:
+To run the PX4 example locally, use `node src/adapters/cli.ts power --file examples/px4-battery.ulg --json`. The result includes `"sample_count":4`, `"r_int_mohm":25` and `"r_int_r2":1`.
+
+You can also estimate battery resistance and voltage sag from inline JSON.
 
 ```bash
 node src/adapters/cli.ts power --input '{"telemetry":{"battery":[{"t_s":0,"voltage_v":25.0,"current_a":0},{"t_s":1,"voltage_v":24.4,"current_a":24},{"t_s":2,"voltage_v":23.8,"current_a":48},{"t_s":3,"voltage_v":24.4,"current_a":24}]}}' --json
@@ -138,27 +177,7 @@ API_KEYS_CSV="demo-key" node src/adapters/cli.ts serve --host 127.0.0.1 --port 8
 node src/adapters/cli.ts mcp
 ```
 
-From your project directory, run `npx skills add raydeoliveira/flightmortem` to install the [agent reference](SKILL.md) for recorded flight logs and battery resistance.
-
-Connect Claude Code in one command (4 free tools — inspect, power, Welch FFT, crash forensics — work immediately with zero signup):
-
-```bash
-claude mcp add --transport http flightmortem https://flightmortem-mcp.raymond-deoliveira.workers.dev/mcp
-```
-
-Machine-readable discovery: `GET /llms.txt` and `GET /.well-known/mcp/server-card.json` expose pricing, free tool names, x402 Base USDC parameters, and Polar Pro checkout links.
-
-For a client that accepts `mcpServers` JSON, configure the free hosted tools with the server URL.
-
-```json
-{
-  "mcpServers": {
-    "flightmortem": {
-      "url": "https://flightmortem-mcp.raymond-deoliveira.workers.dev/mcp"
-    }
-  }
-}
-```
+For the hosted server, see [Connect an MCP client](#connect-an-mcp-client). Its [tool catalog](https://flightmortem-mcp.raymond-deoliveira.workers.dev/.well-known/mcp/server-card.json) lists prices and authentication methods.
 
 - Free tools (`fm_inspect_log`, `fm_power_health`, `fm_fft_spectrum`, `fm_crash_diagnose`) work without credentials.
 - Metered tools (`fm_tune_diff`, `fm_compare_flights`) accept `X-Polar-License-Key`, `PAYMENT-SIGNATURE` (also `X-PAYMENT` or `Authorization: Payment <payload>`; Base Mainnet x402 v2 USDC), or `Authorization: Bearer <token>`, failing closed with HTTP `402` + `PAYMENT-REQUIRED`.

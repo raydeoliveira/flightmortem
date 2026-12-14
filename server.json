@@ -4,7 +4,7 @@
   "title": "FlightMortem for ArduPilot, PX4 and Betaflight flight logs",
   "description": "Free log inspection, power, FFT and crash analysis. Metered tuning diffs and flight comparisons.",
   "version": "0.2.0",
-  "websiteUrl": "https://www.raymonddeoliveira.com/software#flightmortem-example",
+  "websiteUrl": "https://www.raymonddeoliveira.com/software/flightmortem",
   "repository": {
     "url": "https://github.com/raydeoliveira/flightmortem",
     "source": "github"

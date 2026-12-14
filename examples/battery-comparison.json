@@ -1,0 +1,14 @@
+{
+  "baseline": {"telemetry": {"battery": [
+    {"t_s": 0, "voltage_v": 25.0,  "current_a": 0},
+    {"t_s": 1, "voltage_v": 24.75, "current_a": 10},
+    {"t_s": 2, "voltage_v": 24.5,  "current_a": 20},
+    {"t_s": 3, "voltage_v": 24.25, "current_a": 30}
+  ]}},
+  "candidate": {"telemetry": {"battery": [
+    {"t_s": 0, "voltage_v": 25.0, "current_a": 0},
+    {"t_s": 1, "voltage_v": 24.9, "current_a": 10},
+    {"t_s": 2, "voltage_v": 24.8, "current_a": 20},
+    {"t_s": 3, "voltage_v": 24.7, "current_a": 30}
+  ]}}
+}
