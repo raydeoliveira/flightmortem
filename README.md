@@ -10,7 +10,7 @@ FlightMortem analyzes recorded drone flight logs from ArduPilot DataFlash, PX4 U
 
 [Run the free battery sample](https://www.raymonddeoliveira.com/software/flightmortem) without uploading a flight log. In four synthetic readings, the pack drops from 25 V to 24.25 V as current rises from 0 to 30 A. That's **3% voltage sag** and an estimated **25 mΩ** of pack resistance.
 
-[Inspect a PX4 sample](#inspect-a-px4-ulog-file) · [Connect an MCP client](#connect-an-mcp-client) · [Preview a flight comparison](#compare-battery-sag-across-two-flights)
+[Use a spreadsheet](#use-a-spreadsheet) · [Inspect a PX4 sample](#inspect-a-px4-ulog-file) · [Connect an MCP client](#connect-an-mcp-client) · [Preview a flight comparison](#compare-battery-sag-across-two-flights)
 
 To reproduce the result with curl, send the four readings to the hosted service. No account or API key is needed.
 
@@ -30,6 +30,23 @@ JSON
 ```
 
 Look for `r_int_mohm: 25`, `sag_pct: 3` and `sample_count: 4` under `result.structuredContent`. The fitted slope is −0.025 V per ampere. FlightMortem reports its magnitude in milliohms.
+
+## Use a spreadsheet
+
+Paste three columns from a spreadsheet into the [offline battery converter](docs/battery.html). It accepts decimal commas and leaves your flight log on your computer.
+
+1. On GitHub, choose **Download raw file** and open `battery.html` in your browser. Select **Try four readings** to see the voltage plot.
+2. To use your own data, clear the sample and paste at least four rows in this order — elapsed seconds, pack voltage in volts and discharge current in amps. Use increasing times and positive current for discharge. A reading at zero current is valid.
+3. Review the JSON and save it as `battery.json` in an empty folder. Only the optional curl command on the page sends those readings to the free `fm_power_health` service. The page includes commands for Windows PowerShell, macOS and Linux.
+
+Spreadsheet tabs and semicolons both work with decimal commas. For comma-separated CSV, use decimal points. Leave out headings, extra columns and thousands separators. These synthetic rows give the same **25 mΩ** and **3% sag** as the example above.
+
+```text
+0;25,00;0
+1;24,75;10
+2;24,50;20
+3;24,25;30
+```
 
 ## Inspect a PX4 ULog file
 
@@ -123,7 +140,7 @@ The source checkout requires Node.js `>= 22.18.0` with zero runtime or dev npm d
 node --test --test-concurrency=2 tests/*.test.ts e2e/*.test.ts
 ```
 
-On Apple Silicon macOS with Node.js `v25.9.0`, all 99 tests passed across 26 suites. The HTTP tests need permission to listen on `127.0.0.1`.
+On Apple Silicon macOS with Node.js `v25.9.0`, all 102 tests passed across 27 suites. The HTTP tests need permission to listen on local ports.
 
 Earlier release checks for `0.2.0` included the following.
 

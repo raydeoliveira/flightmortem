@@ -6,6 +6,8 @@
 
 ## 简体中文
 
+使用电子表格时，请在 GitHub 上打开[离线转换器](battery.html)，选择 **Download raw file**，然后用浏览器打开下载的文件。依次粘贴时间（秒）、电池组电压（伏）和放电电流（安）三列，至少四行。请先核对 JSON，只有运行页面中的命令才会发送读数。
+
 [打开电池示例](https://www.raymonddeoliveira.com/software/flightmortem)或运行以下命令。免费服务仅接收四组模拟电压和电流数据，不需要上传飞行日志。
 
 ```sh
@@ -28,6 +30,8 @@ JSON
 <a id="es"></a>
 
 ## Español
+
+Para usar una hoja de cálculo, abre el [conversor sin conexión](battery.html) en GitHub, elige **Download raw file** y abre el archivo en tu navegador. Pega al menos cuatro filas con tres columnas en este orden — segundos, voltios de la batería y amperios de descarga. Revisa el JSON. Solo el comando de la página envía los datos.
 
 [Abre el ejemplo de batería](https://www.raymonddeoliveira.com/software/flightmortem) o ejecuta este comando. El servicio gratuito recibe cuatro pares simulados de tensión y corriente. No necesitas subir tu registro de vuelo.
 
@@ -52,6 +56,8 @@ En `result.structuredContent`, la tensión cae de 25 a 24,25 V al subir la corri
 
 ## Português (Brasil)
 
+Para usar uma planilha, abra o [conversor offline](battery.html) no GitHub, escolha **Download raw file** e abra o arquivo no navegador. Cole pelo menos quatro linhas com três colunas na ordem indicada — segundos, tensão da bateria em volts e corrente de descarga em amperes. Confira o JSON. Só o comando da página envia os dados.
+
 [Abra o exemplo de bateria](https://www.raymonddeoliveira.com/software/flightmortem) ou execute o comando abaixo. O serviço gratuito recebe quatro pares simulados de tensão e corrente. Você não precisa enviar seu registro de voo.
 
 ```sh
@@ -75,6 +81,8 @@ Em `result.structuredContent`, a tensão cai de 25 para 24,25 V quando a corrent
 
 ## Français
 
+Pour utiliser un tableur, ouvrez le [convertisseur hors ligne](battery.html) sur GitHub, choisissez **Download raw file** et ouvrez le fichier dans votre navigateur. Collez au moins quatre lignes avec les secondes, la tension de la batterie en volts et le courant de décharge en ampères, dans cet ordre. Vérifiez le JSON. Seule la commande de la page envoie les relevés.
+
 [Ouvrez l’exemple de batterie](https://www.raymonddeoliveira.com/software/flightmortem) ou exécutez cette commande. Le service gratuit reçoit quatre couples de tension et de courant simulés. Aucun journal de vol à fournir.
 
 ```sh
@@ -97,6 +105,8 @@ Dans `result.structuredContent`, la tension passe de 25 à 24,25 V quand le cour
 <a id="ar"></a>
 
 ## العربية
+
+لاستخدام جدول بيانات، افتح [المحوّل الذي يعمل دون اتصال](battery.html) على GitHub واختر **Download raw file** ثم افتح الملف في المتصفح. الصق أربعة صفوف على الأقل تضم بالترتيب الوقت بالثواني وجهد البطارية بالفولت وتيار التفريغ بالأمبير. راجع بيانات JSON. لا تُرسل القراءات إلا عند تشغيل الأمر الموضّح في الصفحة.
 
 [افتح مثال البطارية](https://www.raymonddeoliveira.com/software/flightmortem) أو شغّل الأمر التالي. تستقبل الخدمة المجانية أربع قراءات محاكاة للجهد والتيار دون الحاجة إلى رفع سجل رحلتك.
 

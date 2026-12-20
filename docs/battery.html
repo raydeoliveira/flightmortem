@@ -1,0 +1,245 @@
+<!doctype html>
+<!-- FlightMortem spreadsheet converter. Paste three columns and save a reviewed MCP request.
+     The page works offline. Only the separate curl command sends the selected readings. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; connect-src 'none'; base-uri 'none'; form-action 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+<title>FlightMortem · Battery CSV</title>
+<style>
+* {box-sizing:border-box}
+body {margin:0;background:#edf3ef;color:#132c32;font:16px/1.5 system-ui,sans-serif}
+main {max-width:1080px;padding:clamp(16px,4vw,48px);margin:auto}
+header, .actions {display:flex;align-items:center;flex-wrap:wrap;gap:12px}
+header {justify-content:space-between;border-bottom:1px solid #b8cac3;padding-bottom:16px}
+header strong {font-weight:800;letter-spacing:-.02em;font-size:1.3rem}
+h1 {font-size:clamp(1.7rem,4vw,2.6rem);line-height:1.15;margin:32px 0 12px;letter-spacing:-.02em}
+h2 {font-size:1.1rem;margin:0}
+p {margin:8px 0 16px}
+.grid {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,360px),1fr));gap:16px;margin-block:24px}
+section {background:white;min-width:0;border-radius:16px;border:1px solid #c2d3cc;padding:20px}
+textarea,pre {direction:ltr;text-align:left;font:14px/1.6 ui-monospace,Consolas,monospace}
+textarea {width:100%;resize:vertical;border:1px solid #8ca7a0;border-radius:8px;padding:12px;margin:14px 0;background:#f7fbf9;color:#113435}
+input,select,button,a {font:inherit;color:inherit}
+select,button,a {border:1px solid #90ada3;background:white;padding:8px 14px;border-radius:8px;cursor:pointer}
+a,button:first-child {color:white;background:#005e52;text-decoration:none;font-weight:600;border:1px solid #005e52}
+:focus-visible {outline:3px solid #1664ca;outline-offset:3px}
+#status {color:#734114;margin:12px 0 0}
+#stats {font-weight:650;color:#005e52;margin:0}
+svg {display:block;width:100%;height:76px;margin:16px 0;color:#007763}
+[hidden] {display:none}
+pre {background:#142f36;padding:14px;border-radius:8px;color:#fcfffd;white-space:pre-wrap;overflow-wrap:anywhere;user-select:all}
+code {direction:ltr;unicode-bidi:isolate;overflow-wrap:anywhere}
+</style>
+</head>
+<body>
+<main>
+<header><strong>FlightMortem</strong>
+<select id="language" aria-label="Language">
+<option value="en">English</option><option value="es">Español</option><option value="pt">Português (Brasil)</option>
+<option value="fr">Français</option><option value="zh">简体中文</option><option value="ar">العربية</option>
+</select></header>
+<h1 id="title">Battery readings from a spreadsheet</h1>
+<p id="privacy"></p>
+<noscript>Enable JavaScript to prepare a request offline.</noscript>
+<div class="grid">
+<section>
+<h2><label for="rows" id="prompt"></label></h2>
+<p id="format"></p>
+<textarea id="rows" rows="7" dir="ltr" spellcheck="false" autocomplete="off" autocorrect="off" placeholder="t_s;voltage_v;current_a&#10;0;25,0;0&#10;1;24,75;10&#10;2;24,5;20&#10;3;24,25;30"></textarea>
+<div class="actions"><button id="example" type="button"></button><button id="clear" type="button"></button></div>
+<p id="status" role="status"></p>
+</section>
+<section>
+<h2><label for="request" id="review"></label></h2>
+<div id="preview" hidden>
+<svg viewBox="0 0 320 76" preserveAspectRatio="none" role="img" aria-label="V / t (s)">
+<path d="M0 4H320 M0 38H320 M0 72H320" stroke="#d8e6df" stroke-dasharray="4 3"/>
+<polyline id="plot" fill="none" stroke="currentColor" stroke-width="2" vector-effect="non-scaling-stroke"/>
+</svg>
+<p id="stats" dir="ltr"></p>
+</div>
+<textarea id="request" rows="6" readonly dir="ltr" spellcheck="false" autocomplete="off"></textarea>
+<a id="download" download="battery.json" hidden></a>
+</section>
+</div>
+<section id="instructions" hidden>
+<h2 id="send"></h2>
+<p id="notice"></p>
+<strong>macOS / Linux</strong>
+<pre>curl -q -fsS --max-time 30 -H "Content-Type: application/json" --data-binary "@battery.json" https://flightmortem-mcp.raymond-deoliveira.workers.dev/mcp</pre>
+<strong>Windows PowerShell</strong>
+<pre>curl.exe -q -fsS --max-time 30 -H "Content-Type: application/json" --data-binary "@battery.json" https://flightmortem-mcp.raymond-deoliveira.workers.dev/mcp</pre>
+<p id="expected"></p>
+<code>result.structuredContent → r_int_mohm = 25 · sag_pct = 3</code>
+</section>
+</main>
+<script>
+"use strict";
+const el = id => document.getElementById(id);
+const labels = ["title","privacy","prompt","format","example","clear","review","download","send","notice","expected"];
+const words = {
+  en: [
+    "Battery readings from a spreadsheet",
+    "This page works offline. Only the command below sends readings to FlightMortem.",
+    "1. Paste seconds, pack volts and discharge amps",
+    "Use tabs, semicolons or commas. For decimal commas, use tabs or semicolons. Omit headings or use t_s,voltage_v,current_a.",
+    "Try four readings", "Clear", "2. Check your JSON", "Save battery.json",
+    "3. Optional · Run the free power check",
+    "Save the JSON as battery.json in an empty folder. From that folder, run the command for your system only if you want to share these readings.",
+    "The example gives 25 mΩ of resistance and 3% voltage sag. If resistance is null, check warnings.",
+    "Check row", "Use three numbers, increasing time, positive voltage and nonnegative current.",
+    "Paste at least four readings.", "Use a shorter interval. The request must fit in 2 MiB."
+  ],
+  es: [
+    "Lecturas de batería en una hoja de cálculo",
+    "Esta página funciona sin conexión. Solo el comando de abajo envía datos a FlightMortem.",
+    "1. Pega segundos, voltios de la batería y amperios de descarga",
+    "Separa las columnas con tabuladores, puntos y coma o comas. Para decimales con coma, usa tabuladores o puntos y coma. Omite los encabezados o usa t_s,voltage_v,current_a.",
+    "Probar cuatro lecturas", "Borrar", "2. Revisa el JSON", "Guardar battery.json",
+    "3. Opcional · Analiza la batería gratis",
+    "Guarda el JSON como battery.json en una carpeta vacía. Desde esa carpeta, ejecuta el comando de tu sistema solo si quieres compartir estas lecturas.",
+    "El ejemplo da 25 mΩ de resistencia y una caída de tensión del 3 %. Si la resistencia es null, consulta warnings.",
+    "Revisa la fila", "Usa tres números, tiempo creciente, tensión positiva y corriente mayor o igual a cero.",
+    "Pega al menos cuatro lecturas.", "Elige un intervalo más corto. El límite es de 2 MiB."
+  ],
+  pt: [
+    "Leituras de bateria em uma planilha",
+    "Esta página funciona offline. Só o comando abaixo envia dados ao FlightMortem.",
+    "1. Cole os segundos, a tensão da bateria em volts e a corrente de descarga em amperes",
+    "Separe as colunas com tabulação, ponto e vírgula ou vírgula. Para decimais com vírgula, use tabulação ou ponto e vírgula. Omita o cabeçalho ou use t_s,voltage_v,current_a.",
+    "Testar quatro leituras", "Limpar", "2. Confira o JSON", "Salvar battery.json",
+    "3. Opcional · Analise a bateria de graça",
+    "Salve o JSON como battery.json em uma pasta vazia. Nessa pasta, execute o comando do seu sistema apenas se quiser compartilhar as leituras.",
+    "O exemplo indica resistência de 25 mΩ e queda de tensão de 3%. Se a resistência for null, consulte warnings.",
+    "Revise a linha", "Use três números, tempo crescente, tensão positiva e corrente maior ou igual a zero.",
+    "Cole pelo menos quatro leituras.", "Escolha um intervalo menor. O limite é de 2 MiB."
+  ],
+  fr: [
+    "Relevés de batterie dans un tableur",
+    "Cette page fonctionne hors ligne. Seule la commande ci-dessous envoie les relevés à FlightMortem.",
+    "1. Collez les secondes, la tension de la batterie en volts et le courant de décharge en ampères",
+    "Séparez les colonnes par des tabulations, des points-virgules ou des virgules. Avec une virgule décimale, utilisez des tabulations ou des points-virgules. Omettez l’en-tête ou utilisez t_s,voltage_v,current_a.",
+    "Essayer quatre relevés", "Effacer", "2. Vérifiez le JSON", "Enregistrer battery.json",
+    "3. Facultatif · Analysez gratuitement la batterie",
+    "Enregistrez le JSON sous le nom battery.json dans un dossier vide. Depuis ce dossier, lancez la commande de votre système uniquement si vous souhaitez partager les relevés.",
+    "L’exemple donne une résistance de 25 mΩ et une chute de tension de 3 %. Si la résistance vaut null, consultez warnings.",
+    "Vérifiez la ligne", "Utilisez trois nombres, un temps croissant, une tension positive et un courant positif ou nul.",
+    "Collez au moins quatre relevés.", "Choisissez un intervalle plus court. La limite est de 2 Mio."
+  ],
+  zh: [
+    "从电子表格导入电池读数",
+    "本页可离线使用。只有运行下方命令才会将读数发送给 FlightMortem。",
+    "1. 依次粘贴时间（秒）、电池组电压（伏）和放电电流（安）",
+    "列之间用制表符、分号或逗号分隔。若用逗号作小数点，请用制表符或分号分列。省略表头或使用 t_s,voltage_v,current_a。",
+    "试用四组读数", "清空", "2. 核对 JSON", "保存 battery.json",
+    "3. 可选 · 免费分析电池",
+    "请将 JSON 文件保存到空文件夹中，命名为 battery.json。如果愿意分享这些读数，请在该文件夹中运行适用于您系统的命令。",
+    "示例的估算内阻为 25 mΩ，电压下降了 3%。如果内阻为 null，请查看 warnings。",
+    "请检查行号", "每行应有三个数，时间递增，电压为正，电流不小于零。",
+    "请粘贴至少四组读数。", "请缩短时间范围。请求大小上限为 2 MiB。"
+  ],
+  ar: [
+    "قراءات البطارية من جدول بيانات",
+    "تعمل هذه الصفحة دون اتصال. لا تُرسل القراءات إلى FlightMortem إلا عند تشغيل الأمر أدناه.",
+    "1. الصق الوقت بالثواني وجهد البطارية بالفولت وتيار التفريغ بالأمبير",
+    "افصل الأعمدة بعلامة تبويب أو فاصلة منقوطة أو فاصلة. عند استخدام الفاصلة العشرية، اختر علامة تبويب أو فاصلة منقوطة. احذف العناوين أو استخدم t_s,voltage_v,current_a.",
+    "جرّب أربع قراءات", "مسح", "2. راجع بيانات JSON", "حفظ battery.json",
+    "3. اختياري · حلّل البطارية مجانًا",
+    "احفظ ملف JSON باسم battery.json في مجلد فارغ. شغّل الأمر المناسب لنظامك من ذلك المجلد فقط إذا أردت مشاركة القراءات.",
+    "يعطي المثال مقاومة قدرها 25 ملي أوم وهبوطًا في الجهد بنسبة 3%. إذا كانت المقاومة null، فراجع warnings.",
+    "راجع الصف", "استخدم ثلاثة أرقام مع وقت متزايد وجهد موجب وتيار لا يقل عن الصفر.",
+    "الصق أربع قراءات على الأقل.", "اختر فترة أقصر. الحد الأقصى للطلب هو 2 MiB."
+  ]
+};
+
+const limit = 2_097_152;
+const language = el("language"), rows = el("rows"), download = el("download");
+let text;
+function number(cell) {
+  const s = cell.trim().replace(/[٠-٩۰-۹]/g, c => String(c.charCodeAt(0) & 15)).replace(/[٫,]/g,".");
+  return /^[+-]?(?:\d+(?:\.\d+)?|\.\d+)$/.test(s) ? Number(s) : NaN;
+}
+function parse(source) {
+  if (source.length > limit) throw new Error(text[14]);
+  const lines = source.split(/\r\n?|\n/, 56_002);
+  if (lines.length > 56_001) throw new Error(text[14]);
+  const battery = [];
+  let delimiter;
+  for (const [i, line] of lines.entries()) {
+    if (line.trim() === "") continue;
+    const first = delimiter === undefined;
+    if (first) delimiter = line.includes("\t") ? "\t" : /[;؛]/.test(line) ? /[;؛]/ : ",";
+    const fields = line.split(delimiter, 4);
+    if (first && fields.map(v => v.trim()).join("|") === "t_s|voltage_v|current_a" && fields.length === 3) continue;
+    const [t_s,voltage_v,current_a] = fields.map(number);
+    if (fields.length !== 3 || ![t_s,voltage_v,current_a].every(Number.isFinite) ||
+        t_s < 0 || t_s <= (battery.at(-1)?.t_s ?? -1) || voltage_v <= 0 || current_a < 0) {
+      throw new Error(text[11] + " " + (i + 1) + ". " + text[12]);
+    }
+    battery.push({t_s,voltage_v,current_a});
+  }
+  if (battery.length < 4) throw new Error(text[13]);
+  return battery;
+}
+function preview(data) {
+  let low = Infinity, high = 0, peak = 0;
+  for (const row of data) {
+    low = Math.min(low,row.voltage_v);
+    high = Math.max(high,row.voltage_v);
+    peak = Math.max(peak,row.current_a);
+  }
+  const start = data[0].t_s, duration = data.at(-1).t_s - start;
+  const points = data.map(row => {
+    const x = (row.t_s - start) / duration * 320;
+    const y = low === high ? 38 : 72 - (row.voltage_v - low) / (high - low) * 68;
+    return x.toFixed(2) + "," + y.toFixed(2);
+  });
+  el("plot").setAttribute("points",points.join(" "));
+  el("stats").textContent = "n = " + data.length + "   ·   " + low + "–" + high + " V   ·   max " + peak + " A";
+  el("preview").hidden = false;
+}
+function refresh() {
+  if (download.href) URL.revokeObjectURL(download.href);
+  download.removeAttribute("href");
+  download.hidden = true;
+  el("preview").hidden = true;
+  el("instructions").hidden = true;
+  el("stats").textContent = "";
+  el("plot").removeAttribute("points");
+  el("request").value = "";
+  el("status").textContent = "";
+  if (!rows.value) return;
+  try {
+    const battery = parse(rows.value);
+    const body = JSON.stringify({jsonrpc:"2.0", id:1, method:"tools/call",
+      params:{name:"fm_power_health", arguments:{telemetry:{battery}}}});
+    if (body.length > limit) throw new Error(text[14]);
+    preview(battery);
+    el("request").value = body;
+    download.href = URL.createObjectURL(new Blob([body],{type:"application/json"}));
+    download.hidden = false;
+    el("instructions").hidden = false;
+  } catch (error) {
+    el("status").textContent = error.message;
+  }
+}
+function translate() {
+  const key = language.value;
+  document.documentElement.dir = key === "ar" ? "rtl" : "ltr";
+  document.documentElement.lang = key === "pt" ? "pt-BR" : key === "zh" ? "zh-CN" : key;
+  text = words[key];
+  labels.forEach((id,index) => { el(id).textContent = text[index]; });
+  refresh();
+}
+rows.oninput = refresh;
+language.onchange = translate;
+el("example").onclick = () => { rows.value = "0;25;0\n1;24,75;10\n2;24,50;20\n3;24,25;30"; refresh(); };
+el("clear").onclick = () => { rows.value = ""; refresh(); rows.focus(); };
+const locale = navigator.language.split("-")[0];
+language.value = Object.hasOwn(words,locale) ? locale : "en";
+translate();
+</script>
+</body>
+</html>
