@@ -79,7 +79,7 @@ The [two synthetic recordings](examples/battery-comparison.json) use identical c
 
 The relative change is −60% (`sag_delta_pct: -60`). Four other metrics are unavailable because the example contains only battery data.
 
-For one pack, `fm_power_health` is free. To compare both recordings automatically, pass the [example JSON](examples/battery-comparison.json) as the arguments to `fm_compare_flights`. The hosted comparison costs `$0.01` via x402 or accepts a [$29 Pro key](https://buy.polar.sh/polar_cl_qBGivPZfy8sSjg81OkKqtWmXZqGorfs4jLAQC4QojVO).
+For one pack, `fm_power_health` is free. To compare both recordings automatically, pass the [example JSON](examples/battery-comparison.json) as the arguments to `fm_compare_flights`. The hosted comparison costs `$0.01` via x402 or accepts a [$29 Pro key](https://buy.polar.sh/polar_cl_qBGivPZfy8sSjg81OkKqtWmXZqGorfs4jLAQC4QojVO?utm_source=github&utm_medium=listing&utm_campaign=flightmortem&utm_content=readme&utm_term=en).
 
 ## Connect an MCP client
 
@@ -218,4 +218,4 @@ For the hosted server, see [Connect an MCP client](#connect-an-mcp-client). Its 
 ## License
 
 Commercial Software License, all rights reserved. The commercial licence is `COMMERCIAL_LICENSE.md` in the public GitHub repository, where `LICENSE` is the MIT licence for the documentation, manifests and skill files.
-- Commercial Pro license key (`$29`, up to 3 devices/clients) and hosted pay-per-call access available via Polar.sh (`https://buy.polar.sh/polar_cl_qBGivPZfy8sSjg81OkKqtWmXZqGorfs4jLAQC4QojVO`) and Base Mainnet USDC x402.
+- Commercial Pro license key (`$29`, up to 3 devices/clients) and hosted pay-per-call access available via Polar.sh (`https://buy.polar.sh/polar_cl_qBGivPZfy8sSjg81OkKqtWmXZqGorfs4jLAQC4QojVO?utm_source=github&utm_medium=listing&utm_campaign=flightmortem&utm_content=readme&utm_term=en`) and Base Mainnet USDC x402.

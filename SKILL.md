@@ -51,7 +51,7 @@ Subcommands (`8`):
 ## Streamable HTTP MCP (`2025-03-26`)
 
 - **Hosted endpoint**: `https://flightmortem-mcp.raymond-deoliveira.workers.dev/mcp`
-- **Polar Pro Checkout (`$29` license)**: `https://buy.polar.sh/polar_cl_qBGivPZfy8sSjg81OkKqtWmXZqGorfs4jLAQC4QojVO`
+- **Polar Pro Checkout (`$29` license)**: `https://buy.polar.sh/polar_cl_qBGivPZfy8sSjg81OkKqtWmXZqGorfs4jLAQC4QojVO?utm_source=github&utm_medium=listing&utm_campaign=flightmortem&utm_content=skill&utm_term=en`
 - `GET`/`HEAD /health` — Health status, version, protocol version, tool count (`6`).
 - `GET`/`HEAD /llms.txt` — Plain-text agent quickstart with free/metered tools, `claude mcp add`, and payment headers.
 - `GET`/`HEAD /.well-known/mcp/server-card.json` (and `GET`/`HEAD /`) — Tool catalog, pricing tiers, `pricing`, `quickStart`, auth methods, and `polarCheckoutUrl`.
