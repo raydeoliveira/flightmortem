@@ -69,6 +69,8 @@ The hosted endpoint receives the file bytes. Use a log you can share and keep th
 
 ## Compare battery sag across two flights
 
+[Open the flight comparison](https://www.raymonddeoliveira.com/software#example=fm-compare-flights) to see both sample packs. **Copy example link** shares the built-in example without your telemetry. Opening the link costs nothing.
+
 The [two synthetic recordings](examples/battery-comparison.json) use identical current steps. The second pack falls to 24.70 V at 30 A. The local `fm_compare_flights` calculation returned `IMPROVED` for the one metric these readings support.
 
 | Metric | Baseline | Candidate | Change |
