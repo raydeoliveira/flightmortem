@@ -2,7 +2,7 @@
 
 FlightMortem analyzes recorded drone flight logs from ArduPilot DataFlash, PX4 ULog and Betaflight Blackbox in your browser or MCP client. Inspect the channels, estimate battery resistance or measure vibration without connecting a flight controller.
 
-[简体中文](docs/start.md#zh-cn) · [Español](docs/start.md#es) · [Português (Brasil)](docs/start.md#pt-br) · [Français](docs/start.md#fr) · [العربية](docs/start.md#ar)
+[估算无人机电池内阻](docs/start.md#zh-cn) · [Estimar la resistencia interna de la batería](docs/start.md#es) · [Estimar a resistência interna da bateria](docs/start.md#pt-br) · [Estimer la résistance interne de la batterie](docs/start.md#fr) · [تقدير المقاومة الداخلية للبطارية](docs/start.md#ar)
 
 [![raydeoliveira/flightmortem MCP server](https://glama.ai/mcp/servers/raydeoliveira/flightmortem/badges/score.svg)](https://glama.ai/mcp/servers/raydeoliveira/flightmortem)
 
