@@ -13,25 +13,27 @@
   "tools": [
     {
       "name": "fm_inspect_log",
-      "description": "Free tier: Flight-log parser for ArduPilot .bin, PX4 .ulog, Betaflight/INAV .bbl, or JSON telemetry returning format, sample counts, duration_s, sample_rate_hz, streams, dropouts, events, and parameters. Use instead of fm_power_health or fm_fft_spectrum when first inspecting an unknown recording; next call fm_fft_spectrum (>=16 IMU samples) or fm_tune_diff. Example: {\"telemetry\":{\"battery\":[{\"t_s\":0,\"voltage_v\":25.0,\"current_a\":0},{\"t_s\":1,\"voltage_v\":24.5,\"current_a\":20}]}}.",
+      "description": "Inspect an ArduPilot .bin, PX4 .ulg or .ulog, Betaflight/INAV .bbl, or JSON recording for free. Returns format, sample counts, duration_s, sample_rate_hz, dropouts, events and parameters. Check sample_counts before calling fm_power_health for battery data or fm_fft_spectrum for 16 or more IMU samples. Try {\"telemetry\":{\"battery\":[{\"t_s\":0,\"voltage_v\":25,\"current_a\":0},{\"t_s\":1,\"voltage_v\":24.75,\"current_a\":10},{\"t_s\":2,\"voltage_v\":24.5,\"current_a\":20},{\"t_s\":3,\"voltage_v\":24.25,\"current_a\":30}]}}.",
       "inputSchema": {
         "type": "object",
+        "minProperties": 1,
         "additionalProperties": false,
         "properties": {
           "log_base64": {
             "type": "string",
-            "description": "Base64-encoded ArduPilot .bin, PX4 .ulog, or Betaflight/INAV .bbl flight log (<= 1,572,864 decoded bytes over MCP)."
+            "description": "Base64-encoded ArduPilot .bin, PX4 .ulg or .ulog, or Betaflight/INAV .bbl flight log. The 2 MiB request limit includes the encoded log and JSON envelope. Decoded logs cannot exceed 1,572,864 bytes."
           },
           "log_format": {
             "type": "string",
             "enum": [
               "auto",
               "bin",
+              "ulg",
               "ulog",
               "bbl"
             ],
             "default": "auto",
-            "description": "Binary format hint (defaults to auto magic-byte detection)."
+            "description": "Defaults to automatic detection from file bytes. Both ulg and ulog select PX4 ULog."
           },
           "log_index": {
             "type": "integer",
@@ -70,6 +72,16 @@
                     "t_s": 1,
                     "voltage_v": 24.75,
                     "current_a": 10
+                  },
+                  {
+                    "t_s": 2,
+                    "voltage_v": 24.5,
+                    "current_a": 20
+                  },
+                  {
+                    "t_s": 3,
+                    "voltage_v": 24.25,
+                    "current_a": 30
                   }
                 ]
               }
@@ -82,7 +94,7 @@
               },
               "battery": {
                 "type": "array",
-                "description": "Battery voltage/current readings over time.",
+                "description": "Pack readings over time. Resistance estimation needs at least four voltage and current pairs at varying loads.",
                 "items": {
                   "type": "object",
                   "required": [
@@ -356,8 +368,18 @@
                 },
                 {
                   "t_s": 1,
+                  "voltage_v": 24.75,
+                  "current_a": 10
+                },
+                {
+                  "t_s": 2,
                   "voltage_v": 24.5,
                   "current_a": 20
+                },
+                {
+                  "t_s": 3,
+                  "voltage_v": 24.25,
+                  "current_a": 30
                 }
               ]
             }
@@ -374,25 +396,26 @@
     },
     {
       "name": "fm_power_health",
-      "description": "Free tier: Battery and propulsion health analyzer returning auto cell count (1S-12S), voltage sag %, OLS internal resistance r_int_mohm (+ R^2), trapezoidal mAh/Wh, hover throttle, and motor imbalance/saturation. Use instead of fm_inspect_log when diagnosing voltage sag or motor asymmetry; next run fm_crash_diagnose if brownout is suspected. Example: {\"telemetry\":{\"battery\":[{\"t_s\":0,\"voltage_v\":25.0,\"current_a\":0},{\"t_s\":1,\"voltage_v\":24.75,\"current_a\":10}]}}.",
+      "description": "Estimate battery resistance and voltage sag from a recorded log for free. Returns r_int_mohm and R² for at least four voltage and current pairs with a negative fitted slope. Check warnings if the estimate is null. Also reports cell count, mAh, Wh, hover throttle, motor imbalance and saturation. This example gives 25 mΩ with {\"telemetry\":{\"battery\":[{\"t_s\":0,\"voltage_v\":25,\"current_a\":0},{\"t_s\":1,\"voltage_v\":24.75,\"current_a\":10},{\"t_s\":2,\"voltage_v\":24.5,\"current_a\":20},{\"t_s\":3,\"voltage_v\":24.25,\"current_a\":30}]}}.",
       "inputSchema": {
         "type": "object",
         "additionalProperties": false,
         "properties": {
           "log_base64": {
             "type": "string",
-            "description": "Base64-encoded ArduPilot .bin, PX4 .ulog, or Betaflight/INAV .bbl flight log (<= 1,572,864 decoded bytes over MCP)."
+            "description": "Base64-encoded ArduPilot .bin, PX4 .ulg or .ulog, or Betaflight/INAV .bbl flight log. The 2 MiB request limit includes the encoded log and JSON envelope. Decoded logs cannot exceed 1,572,864 bytes."
           },
           "log_format": {
             "type": "string",
             "enum": [
               "auto",
               "bin",
+              "ulg",
               "ulog",
               "bbl"
             ],
             "default": "auto",
-            "description": "Binary format hint (defaults to auto magic-byte detection)."
+            "description": "Defaults to automatic detection from file bytes. Both ulg and ulog select PX4 ULog."
           },
           "log_index": {
             "type": "integer",
@@ -431,6 +454,16 @@
                     "t_s": 1,
                     "voltage_v": 24.75,
                     "current_a": 10
+                  },
+                  {
+                    "t_s": 2,
+                    "voltage_v": 24.5,
+                    "current_a": 20
+                  },
+                  {
+                    "t_s": 3,
+                    "voltage_v": 24.25,
+                    "current_a": 30
                   }
                 ]
               }
@@ -443,7 +476,7 @@
               },
               "battery": {
                 "type": "array",
-                "description": "Battery voltage/current readings over time.",
+                "description": "Pack readings over time. Resistance estimation needs at least four voltage and current pairs at varying loads.",
                 "items": {
                   "type": "object",
                   "required": [
@@ -725,6 +758,16 @@
                   "t_s": 1,
                   "voltage_v": 24.75,
                   "current_a": 10
+                },
+                {
+                  "t_s": 2,
+                  "voltage_v": 24.5,
+                  "current_a": 20
+                },
+                {
+                  "t_s": 3,
+                  "voltage_v": 24.25,
+                  "current_a": 30
                 }
               ]
             }
@@ -748,18 +791,19 @@
         "properties": {
           "log_base64": {
             "type": "string",
-            "description": "Base64-encoded ArduPilot .bin, PX4 .ulog, or Betaflight/INAV .bbl flight log (<= 1,572,864 decoded bytes over MCP)."
+            "description": "Base64-encoded ArduPilot .bin, PX4 .ulg or .ulog, or Betaflight/INAV .bbl flight log. The 2 MiB request limit includes the encoded log and JSON envelope. Decoded logs cannot exceed 1,572,864 bytes."
           },
           "log_format": {
             "type": "string",
             "enum": [
               "auto",
               "bin",
+              "ulg",
               "ulog",
               "bbl"
             ],
             "default": "auto",
-            "description": "Binary format hint (defaults to auto magic-byte detection)."
+            "description": "Defaults to automatic detection from file bytes. Both ulg and ulog select PX4 ULog."
           },
           "log_index": {
             "type": "integer",
@@ -798,6 +842,16 @@
                     "t_s": 1,
                     "voltage_v": 24.75,
                     "current_a": 10
+                  },
+                  {
+                    "t_s": 2,
+                    "voltage_v": 24.5,
+                    "current_a": 20
+                  },
+                  {
+                    "t_s": 3,
+                    "voltage_v": 24.25,
+                    "current_a": 30
                   }
                 ]
               }
@@ -810,7 +864,7 @@
               },
               "battery": {
                 "type": "array",
-                "description": "Battery voltage/current readings over time.",
+                "description": "Pack readings over time. Resistance estimation needs at least four voltage and current pairs at varying loads.",
                 "items": {
                   "type": "object",
                   "required": [
@@ -1211,25 +1265,26 @@
     },
     {
       "name": "fm_crash_diagnose",
-      "description": "Free tier: Flight crash forensics engine ranking 8 physical failure causes (motor loss, brownout, EKF divergence, vibration clipping, PID oscillation, attitude loss, dropout, failsafe) into a <= 20 KB fingerprint. Use instead of single-subsystem tools when ranking all root causes together; next run metered fm_tune_diff ($0.015) or fm_compare_flights ($0.010). Example: {\"telemetry\":{\"battery\":[{\"t_s\":0,\"voltage_v\":25.0,\"current_a\":0},{\"t_s\":1,\"voltage_v\":24.75,\"current_a\":10}]}}.",
+      "description": "Free tier: Flight crash forensics engine ranking 8 physical failure causes (motor loss, brownout, EKF divergence, vibration clipping, PID oscillation, attitude loss, dropout, failsafe) into a <= 20 KB fingerprint. Use instead of single-subsystem tools when ranking all root causes together; next run metered fm_tune_diff ($0.015) or fm_compare_flights ($0.010). Example: {\"telemetry\":{\"battery\":[{\"t_s\":0,\"voltage_v\":25,\"current_a\":0},{\"t_s\":1,\"voltage_v\":24.75,\"current_a\":10},{\"t_s\":2,\"voltage_v\":24.5,\"current_a\":20},{\"t_s\":3,\"voltage_v\":24.25,\"current_a\":30}]}}.",
       "inputSchema": {
         "type": "object",
         "additionalProperties": false,
         "properties": {
           "log_base64": {
             "type": "string",
-            "description": "Base64-encoded ArduPilot .bin, PX4 .ulog, or Betaflight/INAV .bbl flight log (<= 1,572,864 decoded bytes over MCP)."
+            "description": "Base64-encoded ArduPilot .bin, PX4 .ulg or .ulog, or Betaflight/INAV .bbl flight log. The 2 MiB request limit includes the encoded log and JSON envelope. Decoded logs cannot exceed 1,572,864 bytes."
           },
           "log_format": {
             "type": "string",
             "enum": [
               "auto",
               "bin",
+              "ulg",
               "ulog",
               "bbl"
             ],
             "default": "auto",
-            "description": "Binary format hint (defaults to auto magic-byte detection)."
+            "description": "Defaults to automatic detection from file bytes. Both ulg and ulog select PX4 ULog."
           },
           "log_index": {
             "type": "integer",
@@ -1268,6 +1323,16 @@
                     "t_s": 1,
                     "voltage_v": 24.75,
                     "current_a": 10
+                  },
+                  {
+                    "t_s": 2,
+                    "voltage_v": 24.5,
+                    "current_a": 20
+                  },
+                  {
+                    "t_s": 3,
+                    "voltage_v": 24.25,
+                    "current_a": 30
                   }
                 ]
               }
@@ -1280,7 +1345,7 @@
               },
               "battery": {
                 "type": "array",
-                "description": "Battery voltage/current readings over time.",
+                "description": "Pack readings over time. Resistance estimation needs at least four voltage and current pairs at varying loads.",
                 "items": {
                   "type": "object",
                   "required": [
@@ -1562,6 +1627,16 @@
                   "t_s": 1,
                   "voltage_v": 24.75,
                   "current_a": 10
+                },
+                {
+                  "t_s": 2,
+                  "voltage_v": 24.5,
+                  "current_a": 20
+                },
+                {
+                  "t_s": 3,
+                  "voltage_v": 24.25,
+                  "current_a": 30
                 }
               ]
             }
@@ -1585,18 +1660,19 @@
         "properties": {
           "log_base64": {
             "type": "string",
-            "description": "Base64-encoded ArduPilot .bin, PX4 .ulog, or Betaflight/INAV .bbl flight log (<= 1,572,864 decoded bytes over MCP)."
+            "description": "Base64-encoded ArduPilot .bin, PX4 .ulg or .ulog, or Betaflight/INAV .bbl flight log. The 2 MiB request limit includes the encoded log and JSON envelope. Decoded logs cannot exceed 1,572,864 bytes."
           },
           "log_format": {
             "type": "string",
             "enum": [
               "auto",
               "bin",
+              "ulg",
               "ulog",
               "bbl"
             ],
             "default": "auto",
-            "description": "Binary format hint (defaults to auto magic-byte detection)."
+            "description": "Defaults to automatic detection from file bytes. Both ulg and ulog select PX4 ULog."
           },
           "log_index": {
             "type": "integer",
@@ -1635,6 +1711,16 @@
                     "t_s": 1,
                     "voltage_v": 24.75,
                     "current_a": 10
+                  },
+                  {
+                    "t_s": 2,
+                    "voltage_v": 24.5,
+                    "current_a": 20
+                  },
+                  {
+                    "t_s": 3,
+                    "voltage_v": 24.25,
+                    "current_a": 30
                   }
                 ]
               }
@@ -1647,7 +1733,7 @@
               },
               "battery": {
                 "type": "array",
-                "description": "Battery voltage/current readings over time.",
+                "description": "Pack readings over time. Resistance estimation needs at least four voltage and current pairs at varying loads.",
                 "items": {
                   "type": "object",
                   "required": [
@@ -2052,7 +2138,7 @@
     },
     {
       "name": "fm_compare_flights",
-      "description": "Metered ($0.010): Before/after A/B flight regression comparator returning gyro noise dB change, attitude RMS delta, vibration delta, motor imbalance, and battery sag deltas. Use instead of single-flight tools when comparing baseline vs candidate flights; requires both baseline and candidate logs. Example: {\"baseline\":{\"telemetry\":{\"battery\":[{\"t_s\":0,\"voltage_v\":25,\"current_a\":0},{\"t_s\":1,\"voltage_v\":24.75,\"current_a\":10}]}},\"candidate\":{\"telemetry\":{\"battery\":[{\"t_s\":0,\"voltage_v\":25,\"current_a\":0},{\"t_s\":1,\"voltage_v\":24.75,\"current_a\":10}]}}}.",
+      "description": "Metered ($0.010): Before/after A/B flight regression comparator returning gyro noise dB change, attitude RMS delta, vibration delta, motor imbalance, and battery sag deltas. Use instead of single-flight tools when comparing baseline vs candidate flights; requires both baseline and candidate logs. Example: {\"baseline\":{\"telemetry\":{\"battery\":[{\"t_s\":0,\"voltage_v\":25,\"current_a\":0},{\"t_s\":1,\"voltage_v\":24.75,\"current_a\":10},{\"t_s\":2,\"voltage_v\":24.5,\"current_a\":20},{\"t_s\":3,\"voltage_v\":24.25,\"current_a\":30}]}},\"candidate\":{\"telemetry\":{\"battery\":[{\"t_s\":0,\"voltage_v\":25,\"current_a\":0},{\"t_s\":1,\"voltage_v\":24.75,\"current_a\":10},{\"t_s\":2,\"voltage_v\":24.5,\"current_a\":20},{\"t_s\":3,\"voltage_v\":24.25,\"current_a\":30}]}}}.",
       "inputSchema": {
         "type": "object",
         "additionalProperties": false,
@@ -2067,18 +2153,19 @@
             "properties": {
               "log_base64": {
                 "type": "string",
-                "description": "Base64-encoded ArduPilot .bin, PX4 .ulog, or Betaflight/INAV .bbl flight log (<= 1,572,864 decoded bytes over MCP)."
+                "description": "Base64-encoded ArduPilot .bin, PX4 .ulg or .ulog, or Betaflight/INAV .bbl flight log. The 2 MiB request limit includes the encoded log and JSON envelope. Decoded logs cannot exceed 1,572,864 bytes."
               },
               "log_format": {
                 "type": "string",
                 "enum": [
                   "auto",
                   "bin",
+                  "ulg",
                   "ulog",
                   "bbl"
                 ],
                 "default": "auto",
-                "description": "Binary format hint (defaults to auto magic-byte detection)."
+                "description": "Defaults to automatic detection from file bytes. Both ulg and ulog select PX4 ULog."
               },
               "log_index": {
                 "type": "integer",
@@ -2117,6 +2204,16 @@
                         "t_s": 1,
                         "voltage_v": 24.75,
                         "current_a": 10
+                      },
+                      {
+                        "t_s": 2,
+                        "voltage_v": 24.5,
+                        "current_a": 20
+                      },
+                      {
+                        "t_s": 3,
+                        "voltage_v": 24.25,
+                        "current_a": 30
                       }
                     ]
                   }
@@ -2129,7 +2226,7 @@
                   },
                   "battery": {
                     "type": "array",
-                    "description": "Battery voltage/current readings over time.",
+                    "description": "Pack readings over time. Resistance estimation needs at least four voltage and current pairs at varying loads.",
                     "items": {
                       "type": "object",
                       "required": [
@@ -2400,18 +2497,19 @@
             "properties": {
               "log_base64": {
                 "type": "string",
-                "description": "Base64-encoded ArduPilot .bin, PX4 .ulog, or Betaflight/INAV .bbl flight log (<= 1,572,864 decoded bytes over MCP)."
+                "description": "Base64-encoded ArduPilot .bin, PX4 .ulg or .ulog, or Betaflight/INAV .bbl flight log. The 2 MiB request limit includes the encoded log and JSON envelope. Decoded logs cannot exceed 1,572,864 bytes."
               },
               "log_format": {
                 "type": "string",
                 "enum": [
                   "auto",
                   "bin",
+                  "ulg",
                   "ulog",
                   "bbl"
                 ],
                 "default": "auto",
-                "description": "Binary format hint (defaults to auto magic-byte detection)."
+                "description": "Defaults to automatic detection from file bytes. Both ulg and ulog select PX4 ULog."
               },
               "log_index": {
                 "type": "integer",
@@ -2450,6 +2548,16 @@
                         "t_s": 1,
                         "voltage_v": 24.75,
                         "current_a": 10
+                      },
+                      {
+                        "t_s": 2,
+                        "voltage_v": 24.5,
+                        "current_a": 20
+                      },
+                      {
+                        "t_s": 3,
+                        "voltage_v": 24.25,
+                        "current_a": 30
                       }
                     ]
                   }
@@ -2462,7 +2570,7 @@
                   },
                   "battery": {
                     "type": "array",
-                    "description": "Battery voltage/current readings over time.",
+                    "description": "Pack readings over time. Resistance estimation needs at least four voltage and current pairs at varying loads.",
                     "items": {
                       "type": "object",
                       "required": [
@@ -2742,6 +2850,16 @@
                     "t_s": 1,
                     "voltage_v": 24.75,
                     "current_a": 10
+                  },
+                  {
+                    "t_s": 2,
+                    "voltage_v": 24.5,
+                    "current_a": 20
+                  },
+                  {
+                    "t_s": 3,
+                    "voltage_v": 24.25,
+                    "current_a": 30
                   }
                 ]
               }
@@ -2758,6 +2876,16 @@
                     "t_s": 1,
                     "voltage_v": 24.75,
                     "current_a": 10
+                  },
+                  {
+                    "t_s": 2,
+                    "voltage_v": 24.5,
+                    "current_a": 20
+                  },
+                  {
+                    "t_s": 3,
+                    "voltage_v": 24.25,
+                    "current_a": 30
                   }
                 ]
               }
