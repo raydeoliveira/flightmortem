@@ -2,6 +2,8 @@
 
 FlightMortem analyzes recorded drone flight logs from ArduPilot DataFlash, PX4 ULog and Betaflight Blackbox in your browser or MCP client. Inspect the channels, estimate battery resistance or measure vibration without connecting a flight controller.
 
+[Compare battery readings in your browser](https://raydeoliveira.github.io/flightmortem/) or [download the offline page](https://github.com/raydeoliveira/flightmortem/releases/download/v0.2.0/FlightMortem-Battery.html). The free comparison opens spreadsheets saved as CSV or TSV and FlightMortem JSON. The readings stay on your device. Similar voltage drops alone cannot establish whether a battery is safe to fly.
+
 [估算无人机电池内阻](docs/start.md#zh-cn) · [Estimar la resistencia interna de la batería](docs/start.md#es) · [Estimar a resistência interna da bateria](docs/start.md#pt-br) · [Estimer la résistance interne de la batterie](docs/start.md#fr) · [تقدير المقاومة الداخلية للبطارية](docs/start.md#ar)
 
 [![raydeoliveira/flightmortem MCP server](https://glama.ai/mcp/servers/raydeoliveira/flightmortem/badges/score.svg)](https://glama.ai/mcp/servers/raydeoliveira/flightmortem)
