@@ -1,0 +1,559 @@
+<!doctype html>
+<!-- Purpose: offline battery and fleet comparison. Key API: import local flights and export reports.
+     Invariant: no network, remote assets, cookies or browser storage. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; worker-src blob:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>FlightMortem · Battery history</title>
+<style>/* Purpose: responsive battery desk and print report.
+   Key API: .analysis, .bars, .thresholds, #scroll.
+   Invariant: compact screens scroll the table alone. */
+*{box-sizing:border-box}
+:root{color-scheme:light;--ink:#132f38;--muted:#526870;--line:#dce5e4;--accent:#096954;--sea:#daeae5}
+body{background:#f3f6f5;color:var(--ink);font:15px/1.5 system-ui,-apple-system,sans-serif;margin:0;font-variant-numeric:tabular-nums}
+.wrap{width:min(1120px,92vw);margin:auto}
+header{background:#112e35;color:#faffff;padding:16px 0}
+.bar,.row,.brand,.thresholds,label{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.bar{justify-content:space-between}
+.brand{font-size:20px;font-weight:660;letter-spacing:-.65px}
+.local{font-size:13px;color:#b3eadb}
+.local:before{content:'';display:inline-block;background:#87e3b9;border-radius:50%;width:8px;height:8px;margin-inline-end:8px}
+h1,h2,p{margin:0}
+h1{font-size:clamp(26px,4.2vw,40px);letter-spacing:-.035em;line-height:1.15}
+h2{font-size:21px;letter-spacing:-.025em}
+[dir=rtl] h1,[dir=rtl] h2{letter-spacing:normal}
+.title{margin:32px 0 24px}
+p,#axis,.ticks{color:var(--muted);font-size:13px}
+p{margin:6px 0}
+button,select,input{font:inherit;font-size:14px;color:var(--ink);background:white;border-radius:9px;border:1px solid #c8d5d3;padding:9px 13px;max-width:100%;min-width:0;min-height:40px}
+button,select,summary{cursor:pointer}
+button{font-weight:600}
+button:hover,select:hover{background:#edf4f2;border-color:#83a79e}
+button:disabled{opacity:.55;cursor:wait}
+button.primary{background:var(--accent);color:white;border:0;padding:12px 24px}
+button.primary:hover{background:#11493f}
+:focus-visible{outline:3px solid #1aa885;outline-offset:3px}
+#language{background:#1f424a;color:#faffff;border-color:#557177;max-width:170px}
+#drop{background:#e4f3ed;border:1.5px dashed #72aa9b;border-radius:16px;padding:19px 26px;color:#164339}
+#drop b{font-size:18px;letter-spacing:-.02em}
+#drop p{margin:2px 0;text-align:start}
+#drop.over{outline:4px solid #71ccaa}
+.card{background:white;border:1px solid var(--line);border-radius:18px;padding:24px 26px;margin:18px 0;box-shadow:0 3px 9px #1c3c3805}
+.badge,#badge{font-weight:650;font-size:13px;background:#edf2ff;color:#33578b;border-radius:8px;padding:5px 10px}
+#badge{display:inline-block;background:#e0efe9;color:#085b4d}
+#badge.warn,#errors{color:#843b13;background:#fff0d5}
+#errors:not(:empty){padding:10px 14px;border-radius:10px;white-space:pre-line;overflow-wrap:anywhere}
+.pairs,.analysis{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+.pairs{margin:20px 0 25px}
+.pairs label{display:grid;gap:5px;min-width:0}
+label{font-size:13px;font-weight:550;color:var(--muted)}
+label select{width:100%;font-weight:500;text-overflow:ellipsis}
+.analysis{grid-template-columns:2fr 1fr;gap:28px;align-items:center}
+.bars{min-width:0}
+.track{height:15px;border-radius:5px;background:#edf0f1;overflow:hidden;margin:6px 0 11px}
+.track i{background:#54779c;display:block;height:100%;border-radius:5px}
+.track.second i{background:#169579}
+.tracklabel{font-size:14px;flex-wrap:nowrap}
+.tracklabel span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ticks{border-top:1px solid var(--line);font-size:12px;padding-top:5px}
+.delta{padding:15px 20px;background:#f4f7f7;border-radius:13px}
+.delta strong{display:block;font-size:clamp(23px,3vw,34px);font-weight:600;letter-spacing:-.03em}
+.delta p{margin:0}
+.thresholds{margin-top:22px;padding-top:15px;border-top:1px solid var(--line);gap:18px}
+.thresholds select{width:auto}
+#scroll{overflow-x:auto;margin-top:14px}
+table{font-size:14px;border-collapse:collapse;width:100%;text-align:start;white-space:nowrap}
+td,th{text-align:start;padding:10px 8px;border-bottom:1px solid var(--line)}
+thead{background:#f4f7f7;color:#526870;font-size:12px}
+td input{max-width:112px}
+td:first-child{min-width:120px;max-width:215px;overflow:hidden;text-overflow:ellipsis}
+td button{min-height:34px;padding:5px 10px}
+tr.selected{background:#f4fbf7}
+tr.baseline{background:#f4f7fe}
+#count{color:var(--muted);font-size:14px}
+.caution{font-size:14px;margin:14px 0}
+details{margin-bottom:40px;padding-bottom:15px}
+summary{font-weight:600}
+pre{padding:14px;border-radius:8px;background:#e6edeb;font-size:13px;width:fit-content}
+[hidden]{display:none!important}
+@media(max-width:700px){
+  .local{display:none}
+  .brand{font-size:17px;gap:7px}
+  #language{max-width:124px}
+  .card,#drop{padding:17px}
+  .pairs,.analysis{grid-template-columns:1fr;gap:12px}
+  .row{gap:6px}
+  button{padding:9px}
+  .title{margin:22px 0 18px}
+  #pick{width:100%}
+  .thresholds{gap:8px}
+  .thresholds label{width:100%;justify-content:space-between}
+}
+@media print{
+  body,header,.card{background:white;color:#111}
+  .wrap{width:100%}
+  header{padding:0}
+  .actions,#drop,details,.local,#language,td button,#progress{display:none}
+  #scroll{overflow:visible}
+  .card{padding:6px;margin:6px 0;box-shadow:none}
+  .title{margin:8px 0}
+  table,input,select,th,td{font-size:9pt;padding:3px;min-height:unset;border:0;white-space:normal;overflow-wrap:anywhere}
+  td:first-child{min-width:50px;max-width:110px}
+  tr,.analysis{break-inside:avoid}
+  .track,.track i{print-color-adjust:exact}
+}
+aside div{flex:1 1 275px;min-width:0}aside a{display:inline-block;padding:7px 0;color:var(--accent);font-weight:650;text-underline-offset:3px}p{overflow-wrap:anywhere}pre{max-width:100%;overflow:auto}.copyright{white-space:pre-wrap;max-width:70ch;margin:16px 0 32px}@media print{aside.card,.copyright{display:none}}</style>
+</head>
+<body>
+<header><div class="wrap bar"><span class="brand" dir="ltr">
+<svg width="32" height="32" viewBox="0 0 32 32" fill="none" aria-hidden="true"><rect width="32" height="32" rx="9" fill="#94e6c8"/><path d="M5 17h5l4-10 4 18 4-11 2 3h3" stroke="#112e35" stroke-width="2.2" stroke-linejoin="round"/></svg>
+FlightMortem</span><div class="row">
+<span class="local" data-t="local"></span>
+<select id="language" aria-label="Language" dir="ltr"><option value="en">English</option><option value="es">Español</option><option value="pt-BR">Português (BR)</option><option value="fr">Français</option><option value="ja">日本語</option><option value="zh-CN">简体中文</option><option value="ar">العربية</option></select></div></div></header>
+<main class="wrap">
+<div class="bar title"><h1 data-t="title"></h1><div class="row actions">
+<button id="demo" data-t="sample"></button><button id="clear" data-t="clear"></button>
+</div></div>
+<div id="drop" class="bar">
+<div><b data-t="open"></b><p dir="ltr">CSV / TSV &nbsp; · &nbsp; FlightMortem JSON</p></div>
+<input type="file" id="files" hidden multiple accept=".json,.csv,.txt,.tsv">
+<button id="pick" class="primary" data-t="pick"></button>
+</div>
+<p id="progress" role="status"></p><p id="errors" role="alert"></p>
+<section class="card" id="results">
+<div class="bar"><h2 data-t="sag"></h2><span id="sample" class="badge" data-t="synthetic"></span></div>
+<div class="pairs">
+<label><span data-t="base"></span><select id="base"></select></label>
+<label><span data-t="next"></span><select id="next"></select></label>
+</div>
+<div class="analysis">
+<div class="bars"><div id="graphic"></div>
+<div class="bar ticks" dir="ltr"><span>0%</span><span id="axis"></span></div></div>
+<div class="delta"><div id="badge"></div><strong id="delta" dir="ltr"></strong><p id="relative"></p></div>
+</div>
+<div class="thresholds">
+<label><span data-t="tolerance"></span><select id="tol"><option>0</option><option>0.25</option><option selected>0.5</option><option>1</option><option>2</option><option>5</option></select></label>
+<label><span data-t="loadTol"></span><select id="load"><option>2</option><option>5</option><option selected>10</option><option>15</option><option>20</option><option>30</option></select></label>
+</div>
+</section>
+<section class="card" id="fleet">
+<div class="bar"><h2><span data-t="flights"></span> <span id="count" dir="ltr"></span></h2><div class="row actions">
+<button id="save" data-t="save"></button><button id="csv">CSV ↓</button><button id="print" data-t="print"></button></div></div>
+<p data-t="packHint"></p>
+<div id="scroll" tabindex="0"><table><thead><tr>
+<th data-t="file"></th><th data-t="pack"></th><th data-t="cellsHead"></th><th data-t="sag"></th><th data-t="peak"></th>
+<th>mΩ</th><th>R²</th><th data-t="verdict"></th><th></th>
+</tr></thead><tbody id="rows"></tbody></table></div>
+<p data-t="legend"></p>
+</section>
+<p class="caution" data-t="note"></p>
+<details><summary data-t="help"></summary><p data-t="format"></p><pre dir="ltr">t_s,voltage_v,current_a
+0,25,0
+1,24.75,10
+2,24.5,20
+3,24.25,30</pre><p data-t="json"></p><p data-t="rules"></p><p data-t="privacy"></p></details>
+<aside class="bar card"><div><b data-t="rawtitle"></b><p data-t="rawinfo"></p><a target="_blank" rel="noopener noreferrer" href="https://github.com/raydeoliveira/flightmortem#inspect-a-px4-ulog-file" data-t="guide"></a> ↗</div><div><b data-t="online"></b><p data-t="paid"></p><a dir="ltr" id="offer" target="_blank" rel="noopener noreferrer">FlightMortem Pro · US$29 ↗</a></div></aside><p class="copyright" dir="ltr">Flightmortem — Commercial Software License
+
+Copyright (c) 2026 Raymond de Oliveira. All rights reserved.
+
+Unlicensed copying, redistribution, or modification of this source or binary
+without an explicit license agreement from the copyright holder is prohibited.
+
+End users may use FlightMortem Battery free of charge to compare CSV and
+JSON readings and summaries offline. This permission does not include
+redistribution, modification or paid hosted tools.</p></main>
+<script id="core">const battery=(()=>{"use strict";
+// Purpose: read tabular battery samples or summaries from the public FlightMortem formats.
+// Key API: readBattery, compare and csv.
+// Invariant: no binary flight decoding, scripts, network requests or service credentials.
+const SESSION = 'flightmortem.battery.v1';
+const MAX_ROWS = 48;
+const LIMIT = 16 * 1024 * 1024;
+const MAX_SAMPLES = 250000;
+const clean = value => value.replace(/[\u0000-\u001f\u007f-\u009f\u202a-\u202e\u2066-\u2069]/g,' ').slice(0,120);
+function check(valid, code='invalid') { if (!valid) throw new Error(code); }
+function bounded(value, low, high) {
+    check(typeof value === 'number' && value >= low && value <= high);
+    return value;
+}
+function optional(value, low, high) {
+    return value === null ? null : bounded(value,low,high);
+}
+function cellCount(value) {
+    check(value === null || (Number.isInteger(value) && value >= 1 && value <= 16));
+    return value;
+}
+function rounded(value, factor=100) { return Math.round(value*factor)/factor; }
+
+function readSheet(text) {
+    check(text.length && !text.includes('\0'));
+    const sample = [], lines = text.split(/\r\n?|\n/, MAX_SAMPLES+3);
+    if (lines.at(-1)==='') lines.pop();
+    check(lines.length>0);
+    check(lines.length <= MAX_SAMPLES+1, 'large');
+    const sep = lines[0].includes('\t') ? '\t' : lines[0].includes(';') ? ';' : ',';
+    for (const [index,line] of lines.entries()) {
+        check(line.length <= 256);
+        const raw = line.split(sep).map(s=>s.trim());
+        check(raw.length === 3);
+        if (!index && raw.join() === 't_s,voltage_v,current_a') continue;
+        const [t_s,voltage_v,current_a] = raw.map(s=>{
+            const value = s.replace(',','.');
+            check(/^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:e[+-]?\d+)?$/i.test(value));
+            return Number(value);
+        });
+        sample.push({t_s,voltage_v,current_a});
+    }
+    return {telemetry:{battery:sample}};
+}
+
+function inferCells(voltage) {
+    const options = Array.from({length:12},(_,i)=>i+1).filter(n=>voltage/n>=3.65 && voltage/n<=4.35);
+    return options.length===1 ? options[0] : null;
+}
+
+// Stable online covariance. Only report resistance when voltage falls under load.
+function telemetry(name, input) {
+    const samples=input.telemetry?.battery;
+    check(Array.isArray(samples) && samples.length,'noBattery');
+    check(samples.length <= MAX_SAMPLES,'large');
+    const idle=[];
+    let mean=0, meanV=0, xx=0, yy=0, xy=0, total=0, min=Infinity, max=0, peak=0;
+    for (const [i,p] of samples.entries()) {
+        const t=bounded(p?.t_s,0,1e12), v=bounded(p.voltage_v,0.0001,999), a=bounded(p.current_a,0,10000);
+        if (i) {
+            const dt=t-samples[i-1].t_s;
+            check(dt>0);
+            if (dt<=5) total+=dt*(samples[i-1].current_a+a)/7.2;
+        }
+        const x=a-mean, y=v-meanV;
+        mean+=x/(i+1); meanV+=y/(i+1);
+        xx+=x*(a-mean); xy+=x*(v-meanV); yy+=y*(v-meanV);
+        if (a<5) idle.push(v);
+        peak=Math.max(peak,a); min=Math.min(min,v); max=Math.max(max,v);
+    }
+    idle.sort((a,b)=>a-b);
+    const m=idle.length;
+    const rest=m ? (idle[(m-1)>>1]+idle[m>>1])/2 : max;
+    const cells=input.cell_count==null ? inferCells(max) : cellCount(input.cell_count);
+    const fit=samples.length>=4 && xx>1e-6 && yy>0 && xy<0;
+    return {name:clean(name), pack:'', samples:samples.length, cells, inferred:input.cell_count==null&&cells!==null,
+        sag:rounded(100*(rest-min)/rest),rest:rounded(rest,1e4),min:rounded(min,1e4),peak:rounded(peak),
+        mean:rounded(mean),resistance:fit?rounded(-1000*xy/xx,1000):null,
+        r2:fit?rounded(Math.min(1,xy*xy/(xx*yy)),1e5):null,mah:rounded(total),
+        warnings:Number(!m)+Number(!cells)+Number(!fit),low:m>0};
+}
+
+function restore(row) {
+    check(row && typeof row.name==='string' && typeof row.pack==='string' && typeof row.inferred==='boolean');
+    check(row.low===null || typeof row.low==='boolean');
+    check(Number.isInteger(row.samples) && Number.isInteger(row.warnings));
+    const result={name:clean(row.name),pack:clean(row.pack).slice(0,48),
+        samples:bounded(row.samples,1,1e8),cells:cellCount(row.cells),inferred:row.inferred,low:row.low,
+        sag:bounded(row.sag,0,100),rest:bounded(row.rest,0.0001,1000),min:bounded(row.min,0.0001,1000),
+        peak:optional(row.peak,0,10000),mean:optional(row.mean,0,10000),resistance:optional(row.resistance,0,1e9),
+        r2:optional(row.r2,0,1),mah:optional(row.mah,0,1e10),warnings:bounded(row.warnings,0,1e6)};
+    check(result.min <= result.rest && (result.peak===null || result.mean===null || result.mean<=result.peak+0.01));
+    check(Math.abs(result.sag-100*(1-result.min/result.rest))<0.011+0.011/result.rest);
+    return result;
+}
+
+function summary(name, data) {
+    check(data && typeof data==='object' && !Array.isArray(data));
+    if ('telemetry' in data) return telemetry(name,data);
+    if ('ok' in data) {
+        check(data.ok===true && data.command==='power');
+        data=data.data;
+    } else if ('result' in data || 'structuredContent' in data) {
+        check(!data.error && !data.result?.isError && !data.isError);
+        data=(data.result??data).structuredContent;
+    }
+    check(data?.sample_count>0,'noBattery');
+    check(Array.isArray(data.warnings));
+    return restore({name,pack:'',low:null,inferred:data.cell_source==='auto_inferred',samples:data.sample_count,
+        cells:data.cell_count,sag:data.sag_pct,rest:data.resting_voltage_v,min:data.min_voltage_v,
+        peak:data.peak_current_a,mean:data.mean_current_a,resistance:data.r_int_mohm,r2:data.r_int_r2,
+        mah:data.consumed_mah,warnings:data.warnings.length});
+}
+
+function readBattery(name,bytes,session={}) {
+    check(bytes.byteLength<=LIMIT,'large');
+    check(/\.(csv|tsv|txt|json)$/i.test(name),'raw');
+    const text=new TextDecoder('utf-8',{fatal:true}).decode(bytes);
+    if (!/\.json$/i.test(name)) return [telemetry(name,readSheet(text))];
+    const data=JSON.parse(text);
+    check(data && typeof data==='object');
+    if (data.schema===SESSION) {
+        check(Array.isArray(data.rows)&&data.rows.length>0&&data.rows.length<=MAX_ROWS);
+        const rows=data.rows.map(restore);
+        for (const k of ['baseline','candidate']) {
+            if (Number.isInteger(data[k]) && data[k]>=0 && data[k]<rows.length) session[k]=data[k];
+        }
+        if ([0,0.25,0.5,1,2,5].includes(data.sag_tolerance_pp)) session.sag=data.sag_tolerance_pp;
+        if ([2,5,10,15,20,30].includes(data.current_tolerance_pct)) session.load=data.current_tolerance_pct;
+        session.demo=data.sample===true;
+        return rows;
+    }
+    if ('baseline' in data || 'candidate' in data)
+        return [summary(name+' A',data.baseline),summary(name+' B',data.candidate)];
+    return [summary(name,data)];
+}
+
+function compare(a,b,tolerance,load) {
+    const skip=key=>({key,pp:null,pct:null});
+    if (!a.cells || a.cells!==b.cells) return skip('cells');
+    if ([a,b].some(r=>r.low===false || r.samples<4 || !(r.resistance>0) || !(r.r2>=0.5) ||
+        !(r.peak>0) || !(r.mean>0))) return skip('weak');
+    if (['mean','peak'].some(k=>Math.abs(a[k]-b[k])*100>a[k]*load+1e-8)) return skip('load');
+    const pp=rounded(b.sag-a.sag);
+    const key=a.low===null || b.low===null ? 'unknown' : Math.abs(pp)<=tolerance ? 'within' : pp>0 ? 'higher' : 'lower';
+    return {key,pp,pct:a.sag===0 ? null : rounded(100*pp/a.sag)};
+}
+
+function quoted(value) {
+    const safe=clean(value);
+    const prefix=/^[\s\u200b-\u200f\ufeff]*[=+\-@\uff1d\uff0b\uff0d\uff20]/u.test(safe) ? "'" : '';
+    return '"'+prefix+safe.replaceAll('"','""')+'"';
+}
+function csv(rows,base,tolerance,load) {
+    const header='file,pack,samples,cells,sag_pct,rest_v,min_v,peak_a,mean_a,r_mohm,r2,mah,warnings,cells_inferred,low_current,vs_reference,delta_pp,change_pct,tolerance_pp,load_tolerance_pct';
+    const lines=rows.map((r,i)=>{
+        const d=compare(rows[base],r,tolerance,load);
+        return [quoted(r.name),quoted(r.pack),r.samples,r.cells,r.sag,r.rest,r.min,r.peak,r.mean,r.resistance,
+            r.r2,r.mah,r.warnings,r.inferred,r.low,i===base?'reference':d.key,i===base?'':d.pp,i===base?'':d.pct,
+            tolerance,load].join(',');
+    });
+    return [header,...lines,''].join('\r\n');
+}
+
+return {readBattery,compare,csv,LIMIT,MAX_ROWS,SESSION};})();</script>
+<script>const labels={"local":["Offline · No uploads","Local · Sin envíos","Local · Sem envios","Hors ligne · Aucun envoi","オフライン・送信なし","离线运行 · 不上传","محلي دون رفع ملفات"],"title":["Battery history","Historial de baterías","Histórico de baterias","Historique des batteries","バッテリー履歴","电池历史记录","سجل البطاريات"],"sample":["Try sample","Ver ejemplo","Ver exemplo","Essayer","サンプル","试用示例","تجربة المثال"],"clear":["Clear","Borrar","Limpar","Effacer","クリア","清空","مسح"],"open":["Drop battery readings or summaries here","Suelta las lecturas o resúmenes aquí","Arraste leituras ou resumos da bateria","Déposez les mesures ou bilans de batterie","測定値や集計をドロップ","拖入电池读数或摘要","اسحب قراءات البطارية أو ملخصاتها هنا"],"pick":["Open files","Abrir archivos","Abrir arquivos","Ouvrir","ファイルを開く","打开文件","فتح الملفات"],"sag":["Voltage sag","Caída de tensión","Queda de tensão","Chute de tension","電圧降下","压降","هبوط الجهد"],"synthetic":["Simulated flights","Vuelos simulados","Voos simulados","Vols simulés","模擬飛行","模拟飞行","رحلات محاكاة"],"base":["Reference","Referencia","Referência","Référence","基準","基准","المرجع"],"next":["Compare with","Comparar con","Comparar com","Comparer avec","比較対象","对比对象","مقارنة مع"],"tolerance":["Sag tolerance (pp)","Tolerancia de caída (pp)","Tolerância da queda (pp)","Tolérance de chute (pp)","電圧降下の許容差（ポイント）","压降容差（百分点）","سماح الهبوط (نقطة مئوية)"],"loadTol":["Peak and mean current tolerance (%)","Tolerancia de corriente máxima y media (%)","Tolerância de corrente máxima e média (%)","Tolérance du courant de crête et moyen (%)","最大・平均電流の許容差（%）","峰值与平均电流容差（%）","سماح تيار الذروة والمتوسط (%)"],"flights":["Flight logbook","Registro de vuelos","Registro de voos","Carnet de vol","飛行記録","飞行记录","دفتر الرحلات"],"save":["Save history","Guardar historial","Salvar histórico","Enregistrer","履歴を保存","保存历史记录","حفظ السجل"],"print":["Print","Imprimir","Imprimir","Imprimer","印刷","打印","طباعة"],"packHint":["Label each battery. Open a saved JSON history to add more flights.","Identifica cada batería. Abre el historial JSON para añadir vuelos.","Identifique cada bateria. Abra o histórico JSON para adicionar voos.","Nommez les batteries. Ouvrez un historique JSON pour ajouter des vols.","バッテリーに名前を付けます。保存した JSON を開くと飛行記録を追加できます。","标记每块电池。打开已保存的 JSON 历史文件即可添加飞行记录。","سمِّ كل بطارية. افتح سجل JSON المحفوظ لإضافة رحلات."],"file":["File","Archivo","Arquivo","Fichier","ファイル","文件","الملف"],"pack":["Pack ID","Batería","Bateria","Batterie","電池 ID","电池编号","معرّف البطارية"],"cellsHead":["Cells","Celdas","Células","Cellules","セル数","串数","الخلايا"],"peak":["Peak A","Pico A","Pico A","Pic A","最大 A","峰值 A","الذروة A"],"verdict":["vs. reference","vs. referencia","vs. referência","Écart","基準との差","与基准比较","مقارنة بالمرجع"],"legend":["* Estimated cells · ⚠ Analysis warnings · — Missing value","* Celdas estimadas · ⚠ Avisos · — Sin datos","* Células estimadas · ⚠ Avisos · — Sem dados","* Cellules estimées · ⚠ Alertes · — Donnée absente","* 推定セル数 · ⚠ 警告 · — データなし","* 估算串数 · ⚠ 警告 · — 无数据","* عدد تقديري · ⚠ تنبيهات · — قيمة مفقودة"],"note":["Compare similar loads, temperatures and starting charge. These readings cannot establish flight safety.","Compara cargas, temperaturas y niveles iniciales similares. Estos datos no garantizan un vuelo seguro.","Compare cargas, temperaturas e níveis de carga inicial semelhantes. Os dados não garantem a segurança do voo.","Comparez des charges, températures et niveaux initiaux similaires. Ces données ne garantissent pas la sécurité du vol.","負荷・温度・初期充電量が近い記録を比較してください。飛行の安全性は判断できません。","请在负载、温度和初始电量相近时比较。这些读数无法判断飞行安全性。","قارن أحمالًا ودرجات حرارة وشحنًا أوليًا متقاربة. لا تثبت القراءات سلامة الطيران."],"help":["File formats and comparison rules","Formatos y reglas de comparación","Formatos e regras de comparação","Formats et règles de comparaison","ファイル形式と比較条件","文件格式与比较规则","صيغ الملفات وقواعد المقارنة"],"format":["Use up to 48 flights and 16 MiB per file. Each CSV can hold 250,000 readings in seconds, volts and discharge amps. Use tabs or semicolons for decimal commas.","Hasta 48 vuelos y 16 MiB por archivo. Cada CSV admite 250.000 lecturas en segundos, voltios y amperios de descarga. Para comas decimales, usa tabulaciones o punto y coma.","Até 48 voos e 16 MiB por arquivo. Cada CSV aceita 250.000 leituras em segundos, volts e amperes de descarga. Para vírgulas decimais, use tabulação ou ponto e vírgula.","48 vols et 16 Mio par fichier au maximum. Chaque CSV accepte 250 000 mesures en secondes, volts et ampères de décharge. Avec la virgule décimale, séparez par des tabulations ou des points-virgules.","最大48便、各ファイル16 MiB。CSV は最大25万行で、秒、電圧（V）、放電電流（A）の順です。小数にカンマを使う場合はタブかセミコロンで区切ります。","最多 48 个航次，每个文件限 16 MiB。每个 CSV 最多可含 25 万条读数，依次为秒、伏和放电电流（安）。小数用逗号时，请用制表符或分号分隔。","حتى 48 رحلة و16 MiB لكل ملف. يقبل كل CSV حتى 250 ألف قراءة بالثواني والفولت وأمبير التفريغ. عند استخدام الفاصلة العشرية افصل الأعمدة بعلامة جدولة أو فاصلة منقوطة."],"rules":["pp means percentage points. Compare at least four paired samples with matching cell counts, a reading below 5 A and an estimated resistance with R² ≥ 0.5. Tolerances are adjustable screening defaults.","pp son puntos porcentuales. Usa al menos cuatro pares, igual número de celdas, una lectura inferior a 5 A y resistencia con R² ≥ 0,5. Las tolerancias son orientativas.","pp são pontos percentuais. Use quatro pares ou mais, mesmo número de células, uma leitura abaixo de 5 A e resistência com R² ≥ 0,5. As tolerâncias são indicativas.","pp indique les points de pourcentage. Au moins quatre paires, même nombre de cellules, une mesure sous 5 A et résistance avec R² ≥ 0,5. Les tolérances sont indicatives.","pp はパーセントポイント。4 組以上の測定、同じセル数、5 A 未満の値、R² ≥ 0.5 の抵抗推定が必要です。許容差は目安です。","pp 表示百分点。需要至少四组读数、相同串数、一次低于 5 A 的读数及 R² ≥ 0.5 的电阻拟合。容差仅供参考。","pp تعني نقاطًا مئوية. يلزم أربع قراءات مزدوجة على الأقل ونفس عدد الخلايا وقراءة أقل من 5 A وتقدير مقاومة بمعامل R² ≥ 0.5. القيم قابلة للتعديل."],"privacy":["Files stay here. Reports include filenames, labels and metrics. Closing this page clears unsaved work.","Los archivos quedan aquí. Los informes incluyen nombres, etiquetas y medidas. Guarda antes de cerrar.","Os arquivos ficam aqui. Relatórios incluem nomes, etiquetas e medidas. Salve antes de fechar.","Les fichiers restent ici. Les rapports incluent noms, étiquettes et mesures. Enregistrez avant de fermer.","ファイルは送信しません。出力にはファイル名、ラベル、測定値が含まれます。閉じる前に保存してください。","文件保留在本机。报告包含文件名、标签和指标。关闭前请保存。","تبقى الملفات محليًا. تتضمن التقارير أسماء الملفات والتسميات والقياسات. احفظ قبل الإغلاق."],"lower":["Less sag","Menor caída","Menor queda","Chute plus faible","降下が減少","压降减小","هبوط أقل"],"higher":["More sag","Mayor caída","Maior queda","Chute plus forte","降下が増加","压降增大","هبوط أكبر"],"within":["Within tolerance","Dentro de tolerancia","Dentro da tolerância","Dans la tolérance","許容差内","容差范围内","ضمن السماح"],"cells":["Check cell counts","Comprueba las celdas","Confira as células","Vérifiez les cellules","セル数を確認","请检查串数","تحقق من عدد الخلايا"],"load":["Different loads","Cargas distintas","Cargas diferentes","Charges différentes","負荷が異なります","负载差异过大","أحمال مختلفة"],"weak":["Insufficient data","Datos insuficientes","Dados insuficientes","Données insuffisantes","データ不足","数据不足","بيانات غير كافية"],"review":["Check the comparison rules.","Revisa las reglas.","Confira as regras.","Consultez les règles.","比較条件を確認してください。","请查看比较规则。","راجع قواعد المقارنة."],"relative":["relative to reference","respecto a la referencia","em relação à referência","par rapport à la référence","基準に対する変化","相对基准","بالنسبة إلى المرجع"],"remove":["Remove","Quitar","Remover","Retirer","削除","移除","إزالة"],"empty":["Choose files or try the example.","Elige archivos o prueba el ejemplo.","Escolha arquivos ou teste o exemplo.","Ouvrez des fichiers ou essayez l’exemple.","ファイルまたはサンプルを選択してください。","选择文件或试用示例。","اختر ملفات أو جرّب المثال."],"another":["Open a second flight to compare.","Abre otro vuelo para comparar.","Abra outro voo para comparar.","Ouvrez un autre vol pour comparer.","比較する飛行記録を追加してください。","再打开一条飞行记录进行比较。","افتح رحلة ثانية للمقارنة."],"reading":["Reading","Leyendo","Lendo","Lecture","読込中","读取中","قراءة"],"large":["File exceeds limits","Archivo demasiado grande","Arquivo grande demais","Fichier trop volumineux","ファイルが上限を超えました","文件超出限制","الملف يتجاوز الحد"],"limit":["Maximum 48 flights","Máximo 48 vuelos","Máximo 48 voos","48 vols maximum","上限 48 件","最多 48 次飞行","الحد 48 رحلة"],"timeout":["Reading timed out","Tiempo agotado","Tempo esgotado","Délai dépassé","時間切れ","读取超时","انتهى وقت القراءة"],"noBattery":["No battery readings","Sin lecturas de batería","Sem dados da bateria","Aucune mesure de batterie","電池データなし","无电池读数","لا توجد قراءات للبطارية"],"invalid":["Check the format, units and increasing timestamps.","Revisa el formato, las unidades y el orden temporal.","Confira formato, unidades e ordem dos tempos.","Vérifiez le format, les unités et l’ordre des mesures.","形式、単位、時刻の昇順を確認してください。","请检查格式、单位和时间递增顺序。","راجع الصيغة والوحدات وترتيب الوقت."],"unknown":["Low current unverified","Corriente baja sin verificar","Corrente baixa não confirmada","Faible courant non confirmé","低電流の記録は未確認","低电流记录未确认","التيار المنخفض غير مؤكد"],"raw":["For binary logs, see the raw log guide below.","Consulta la guía de registros binarios al pie.","Para arquivos binários, consulte o guia abaixo.","Pour les fichiers binaires, consultez le guide ci-dessous.","バイナリログは下のガイドをご覧ください。","二进制日志请参阅下方指南。","للسجل الثنائي راجع الدليل أدناه."],"json":["Open a saved history, telemetry.battery JSON or a FlightMortem power summary. A summary can show the difference in sag but cannot confirm a low-current sample.","Abre un historial, un JSON de telemetry.battery o un resumen de consumo de FlightMortem. El resumen muestra la diferencia de caída, pero no confirma una lectura a baja corriente.","Abra um histórico, um JSON de telemetry.battery ou um resumo de consumo do FlightMortem. O resumo mostra a diferença de queda, mas não confirma se houve leitura com corrente baixa.","Ouvrez un historique, un JSON telemetry.battery ou un bilan électrique FlightMortem. Le bilan donne l’écart de chute de tension sans confirmer une mesure à faible courant.","保存履歴、telemetry.battery の JSON、または FlightMortem の電力集計を開けます。集計値で電圧降下の差は計算できますが、低電流時の測定の有無はわかりません。","可打开历史记录、telemetry.battery JSON 或 FlightMortem 电池摘要。摘要可计算压降差异，无法确认是否有低电流采样。","افتح سجلًا محفوظًا أو JSON بصيغة telemetry.battery أو ملخص الطاقة من FlightMortem. يُظهر الملخص فرق الهبوط ولا يؤكد توفر قراءة عند تيار منخفض."],"rawtitle":["Have a raw flight log?","¿Tienes el registro original?","Tem o registro original?","Vous avez un journal brut ?","生のフライトログを使うには","有飞行日志原文件？","لديك سجل رحلة خام؟"],"rawinfo":["The free hosted tool receives the log you send. Use fm_power_health, save the JSON response and open it here.","La herramienta gratuita en línea recibe el registro que envíes. Usa fm_power_health, guarda la respuesta JSON y ábrela aquí.","O serviço gratuito recebe o registro enviado. Use fm_power_health, salve a resposta JSON e abra aqui.","Le service gratuit reçoit le fichier envoyé. Utilisez fm_power_health, enregistrez la réponse JSON et ouvrez-la ici.","無料のオンラインツールにはログが送信されます。fm_power_health で取得した JSON を保存して、ここで開きます。","免费在线工具会接收你发送的日志。用 fm_power_health 获取 JSON 响应，保存后在此打开。","تستقبل الخدمة المجانية السجل الذي ترسله. استخدم fm_power_health واحفظ استجابة JSON ثم افتحها هنا."],"guide":["Raw log guide","Guía de registros","Guia de registros","Guide des journaux","ログのガイド","日志指南","دليل السجلات"],"paid":["This page is free. Use Pro for flight comparisons and tuning suggestions in an MCP client.","Esta página es gratuita. Pro añade comparación de vuelos y ajustes en un cliente MCP.","Esta página é gratuita. O Pro oferece comparação de voos e ajustes em um cliente MCP.","Cette page est gratuite. Pro permet de comparer des vols et d’étudier les réglages dans un client MCP.","このページは無料です。Pro は MCP クライアントで飛行比較と設定変更案を利用できます。","此页免费使用。Pro 在 MCP 客户端中提供飞行对比和调参建议。","هذه الصفحة مجانية. تتيح نسخة Pro مقارنة الرحلات واقتراح تعديلات الضبط في عميل MCP."],"online":["Online tools","Herramientas en línea","Ferramentas online","Outils en ligne","オンラインツール","在线工具","الأدوات عبر الإنترنت"]},sampleData={"baseline":{"telemetry":{"battery":[{"t_s":0,"voltage_v":25,"current_a":0},{"t_s":1,"voltage_v":24.75,"current_a":10},{"t_s":2,"voltage_v":24.5,"current_a":20},{"t_s":3,"voltage_v":24.25,"current_a":30}]}},"candidate":{"telemetry":{"battery":[{"t_s":0,"voltage_v":25,"current_a":0},{"t_s":1,"voltage_v":24.9,"current_a":10},{"t_s":2,"voltage_v":24.8,"current_a":20},{"t_s":3,"voltage_v":24.7,"current_a":30}]}}};
+// Purpose: connect the offline board to optional online tools without sending logs.
+// API: initialize the local language menu and its fixed-destination checkout link.
+// Invariant: never forward user input, telemetry or arbitrary URL parameters.
+(()=>{
+    'use strict';
+    const language=document.getElementById('language');
+    const known=[...language.options].map(option=>option.value);
+    const offer=document.getElementById('offer');
+    const desired=new URL(location.href).searchParams.get('lang')??location.hash.slice(1);
+    if (known.includes(desired)) language.value=desired;
+    else if (!desired) {
+        const match=known.find(tag=>tag.slice(0,2)===navigator.language.slice(0,2));
+        if (match) language.value=match;
+    }
+    function destination(clicked=false) {
+        const tag=known.includes(language.value)?language.value:'en';
+        const url=new URL('https://buy.polar.sh/polar_cl_qBGivPZfy8sSjg81OkKqtWmXZqGorfs4jLAQC4QojVO');
+        url.searchParams.set('reference_id','v1.flightmortem.browser.referral.battery.'+tag+(clicked?'.click':''));
+        url.searchParams.set('utm_source','browser');
+        url.searchParams.set('utm_medium','referral');
+        url.searchParams.set('utm_campaign','flightmortem');
+        url.searchParams.set('utm_content','battery');
+        url.searchParams.set('utm_term',tag);
+        return url.href;
+    }
+    function refresh(){offer.href=destination();}
+    function mark(event){
+        if (!event.isTrusted || event.defaultPrevented || event.button>1) return;
+        offer.href=destination(true);
+        setTimeout(refresh,0);
+    }
+    offer.addEventListener('click',mark);
+    offer.addEventListener('auxclick',mark);
+    language.addEventListener('change',refresh);
+    refresh();
+})();
+
+// Purpose: local battery dashboard with reversible selection, compact reports and print.
+// Key API: draw, accept, decode
+// Core invariant: never transmit files, never insert a user string as HTML.
+(() => {
+'use strict';
+const $ = id => document.getElementById(id);
+const lang = $('language');
+const t = key => labels[key][lang.selectedIndex];
+const fmt = n => n == null ? '—' : new Intl.NumberFormat(lang.value,{maximumFractionDigits:3}).format(n);
+const signed = n => (n>0 ? '+' : '')+fmt(n);
+const tol = () => Number($('tol').value);
+const load = () => Number($('load').value);
+let rows=[], base=0, next=1, demo=false, job=0, running=null;
+const example = () => battery.readBattery('Demo.json',new TextEncoder().encode(JSON.stringify(sampleData)));
+function text(el,content) { el.textContent = content; return el; }
+function element(tag,parent,value='') {
+    const el = document.createElement(tag);
+    parent.appendChild(el);
+    return text(el,value);
+}
+function caption(row) { return row.pack ? row.pack+' · '+row.name : row.name; }
+function option(box,index) {
+    box.replaceChildren();
+    for (const [i,r] of rows.entries()) box.add(new Option(caption(r),String(i)));
+    box.selectedIndex = index;
+}
+
+function graphics(a,b) {
+    const d = battery.compare(a,b,tol(),load());
+    const scale = Math.max(1,Math.ceil(Math.max(a.sag,b.sag)*1.1));
+    const chart = $('graphic');
+    chart.replaceChildren();
+    for (const row of [a,b]) {
+        const label = element('div',chart);
+        label.className = 'bar tracklabel';
+        element('span',label,caption(row)).dir = 'auto';
+        element('b',label,fmt(row.sag)+'%').dir = 'ltr';
+        const track = element('div',chart);
+        track.dir = 'ltr';
+        track.className = row === a ? 'track' : 'track second';
+        element('i',track).style.width = row.sag/scale*100+'%';
+    }
+    text($('axis'),fmt(scale)+'%');
+    text($('badge'),t(d.key)).className = d.pp === null || d.key==='unknown' || d.pp>tol() ? 'warn' : '';
+    text($('delta'),d.pp===null ? '—' : signed(d.pp)+' pp');
+    text($('relative'),d.pct===null ? t('review') : signed(d.pct)+'% '+t('relative'));
+}
+
+function renderRow(row,i) {
+    const tr = element('tr',$('rows'));
+    tr.className = i===base ? 'baseline' : i===next ? 'selected' : '';
+    const name = element('td',tr,row.name);
+    name.dir='auto'; name.title=row.name;
+    const input = element('input',element('td',tr));
+    input.maxLength=48; input.placeholder='—'; input.value=row.pack;
+    input.dir='auto'; input.setAttribute('aria-label',t('pack')+' '+row.name);
+    input.oninput=()=>{
+        row.pack=input.value.replace(/[\x00-\x1f\x7f\u202a-\u202e\u2066-\u2069]/g,' ').slice(0,48);
+        for(const box of [$('base'),$('next')]) if (box.options[i]) box.options[i].text=caption(row);
+        if(rows.length>1) graphics(rows[base],rows[next]);
+    };
+    element('td',tr,fmt(row.cells)+(row.inferred ? '*' : ''));
+    element('td',tr,fmt(row.sag)+'%').dir='ltr';
+    for (const value of [row.peak,row.resistance,row.r2]) element('td',tr,fmt(value)).dir='ltr';
+    const d=battery.compare(rows[base],row,tol(),load());
+    element('td',tr,(i===base ? t('base') : t(d.key))+(row.warnings ? ' ⚠ '+row.warnings : ''));
+    const remove=element('button',element('td',tr),'×');
+    remove.setAttribute('aria-label',t('remove')+' '+row.name);
+    remove.onclick=()=>{
+        rows.splice(i,1);
+        if(i<base)base--; else if(i===base)base=0;
+        if(i<next)next--; else if(i===next)next=0;
+        draw();
+    };
+}
+function draw() {
+    document.documentElement.lang=lang.value;
+    document.documentElement.dir=lang.value==='ar'?'rtl':'ltr';
+    document.title='FlightMortem · '+t('title');
+    document.querySelectorAll('[data-t]').forEach(el=>text(el,t(el.dataset.t)));
+    $('results').hidden=rows.length<2;
+    $('fleet').hidden=!rows.length;
+    $('sample').hidden=!demo;
+    $('demo').disabled=rows.length>0 && !demo;
+    $('rows').replaceChildren();
+    if(!rows.length) { text($('progress'),t('empty')); return; }
+    if(rows.length===1) text($('progress'),t('another'));
+    else text($('progress'),'');
+    if(base>=rows.length)base=0;
+    if(next>=rows.length || next===base)next=base===0?1:0;
+    text($('count'),rows.length+' / '+battery.MAX_ROWS);
+    option($('base'),base);
+    option($('next'),next);
+    if(rows.length>1)graphics(rows[base],rows[next]);
+    rows.forEach(renderRow);
+}
+
+function decode(name,buffer) {
+    const body=$('core').textContent+'\nself.onmessage=e=>{try{const session={};postMessage({rows:battery.readBattery(e.data.name,new Uint8Array(e.data.buffer),session),session})}catch(err){postMessage({error:err.message})}}';
+    const url=URL.createObjectURL(new Blob([body],{type:'text/javascript'}));
+    return new Promise((resolve,reject)=>{
+        let worker, timer;
+        const done=(data)=>{
+            clearTimeout(timer);
+            worker?.terminate();
+            URL.revokeObjectURL(url);
+            running=null;
+            if(data.rows)resolve(data);else reject(new Error(data.error));
+        };
+        try {
+            worker=new Worker(url);
+            running=()=>done({error:'cancel'});
+            timer=setTimeout(()=>done({error:'timeout'}),20000);
+            worker.onmessage=e=>done(e.data);
+            worker.onerror=()=>done({error:'invalid'});
+            worker.postMessage({name,buffer},[buffer]);
+        } catch {done({error:'invalid'});}
+    });
+}
+
+async function accept(list) {
+    if(!list.length || $('pick').disabled)return;
+    const id=++job, errors=[];
+    $('pick').disabled=true;
+    text($('errors'),'');
+    const files=Array.from(list);
+    if(files.length>battery.MAX_ROWS)errors.push(t('limit'));
+    for(const [i,file] of files.slice(0,battery.MAX_ROWS).entries()) {
+        if(id!==job)return;
+        text($('progress'),t('reading')+' '+(i+1)+' / '+files.length);
+        try {
+            if(file.size>battery.LIMIT)throw new Error('large');
+            const bytes=await file.arrayBuffer();
+            if(id!==job)return;
+            const {rows:incoming,session}=await decode(file.name,bytes);
+            if(id!==job)return;
+            if(session.demo && ((rows.length && !demo) || files.length>1))throw new Error('invalid');
+            if(demo){demo=false;rows=[];base=0;}
+            if(rows.length+incoming.length>battery.MAX_ROWS)throw new Error('limit');
+            if(!rows.length) {
+                demo=session.demo===true;
+                base=session.baseline??0;
+                if(session.sag!=null)$('tol').value=String(session.sag);
+                if(session.load!=null)$('load').value=String(session.load);
+            }
+            rows.push(...incoming);
+            next=rows.length===incoming.length ? (session.candidate??rows.length-1) : rows.length-1;
+            draw();
+        }catch(e){
+            const key=['large','limit','timeout','raw','noBattery'].includes(e.message)?e.message:'invalid';
+            errors.push(file.name+' — '+t(key));
+        }
+    }
+    if(id!==job)return;
+    $('pick').disabled=false;
+    text($('errors'),errors.join('\n'));
+    draw();
+}
+function reset(sample) {
+    job++; running?.(); $('pick').disabled=false;
+    rows=sample?example():[]; demo=sample; base=0; next=1;
+    text($('errors'),'');
+    draw();
+}
+function download(body,type,suffix) {
+    const link=document.createElement('a');
+    link.href=URL.createObjectURL(new Blob([body],{type}));
+    link.download='FlightMortem'+(demo?'-demo':'')+'.'+suffix;
+    link.click();
+    setTimeout(()=>URL.revokeObjectURL(link.href),2000);
+}
+$('save').onclick=()=>download(JSON.stringify({schema:battery.SESSION,rows,baseline:base,
+    candidate:next,sag_tolerance_pp:tol(),current_tolerance_pct:load(),sample:demo},null,2),'application/json','json');
+$('csv').onclick=()=>download('\uFEFF'+battery.csv(rows,base,tol(),load()),'text/csv;charset=utf-8','csv');
+$('print').onclick=()=>window.print();
+$('demo').onclick=()=>reset(true);
+$('clear').onclick=()=>reset(false);
+$('pick').onclick=()=>$('files').click();
+$('files').onchange=e=>{ accept(e.target.files); e.target.value=''; };
+$('drop').ondragover=e=>{e.preventDefault(); $('drop').classList.add('over');};
+$('drop').ondragleave=()=>$('drop').classList.remove('over');
+document.ondragover=e=>e.preventDefault();
+document.ondrop=e=>{e.preventDefault();$('drop').classList.remove('over');accept(e.dataTransfer.files);};
+$('base').onchange=e=>{const prev=base; base=e.target.selectedIndex; if(next===base)next=prev;draw();};
+$('next').onchange=e=>{const prev=next; next=e.target.selectedIndex; if(next===base)base=prev;draw();};
+for(const control of [lang,$('tol'),$('load')]) control.onchange=draw;
+reset(true);
+})();
+</script>
+</body></html>
